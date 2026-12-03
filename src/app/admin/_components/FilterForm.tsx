@@ -12,6 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
  */
 const FilterFormContext = createContext<{ submit: () => void } | null>(null);
 
+/** One label grammar for every admin toolbar: bold ink on the label tier (the users/logs style,
+ *  which the gates page now shares). */
+export const FIELD_LABEL = "text-sm font-bold text-fg";
+
 export default function FilterForm({
   ariaLabel,
   className,
@@ -120,7 +124,9 @@ export function FilterSelect({
         }}
       >
         <SelectTrigger aria-label={ariaLabel} className={className ?? "w-full"}>
-          <SelectValue />
+          {/* WHY explicit children: Radix's SelectValue stays blank until its portaled items mount
+              (first open), so the trigger showed a bare box — the active filter was invisible. */}
+          <SelectValue>{options.find((o) => (o.value === "" ? ALL : o.value) === current)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (

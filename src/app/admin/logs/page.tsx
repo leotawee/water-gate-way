@@ -127,7 +127,7 @@ export default async function AdminLogsPage({ searchParams }: Props) {
           >
             {/* WHY hidden kind: a GET form replaces the query string, so the chip selection must travel with the form. */}
             <input type="hidden" name="kind" value={kind} />
-            <div className="grid min-w-0 flex-1 gap-1.5 sm:max-w-64">
+            <div className="grid min-w-56 flex-1 gap-1.5 sm:max-w-64">
               <span className="text-sm font-bold text-fg">ค้นหาอีเมล</span>
               <Input name="q" type="search" defaultValue={q} placeholder="อีเมล…" className="w-full" />
             </div>
@@ -158,23 +158,23 @@ export default async function AdminLogsPage({ searchParams }: Props) {
         <Table className="min-w-full text-sm">
           <TableHeader className="text-left text-sm text-muted">
             <TableRow className="border-rule hover:bg-transparent">
-              <TableHead className="px-5 py-3 font-normal text-muted">เวลา (ไทย)</TableHead>
-              <TableHead className="px-5 py-3 font-normal text-muted">ผู้ใช้</TableHead>
-              <TableHead className="px-5 py-3 font-normal text-muted">ประเภท</TableHead>
-              <TableHead className="px-5 py-3 font-normal text-muted">รายละเอียด</TableHead>
-              <TableHead className="px-5 py-3 font-normal text-muted">IP</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">เวลา (ไทย)</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">ผู้ใช้</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">ประเภท</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">รายละเอียด</TableHead>
+              <TableHead className="hidden px-3 py-3 font-normal text-muted sm:table-cell md:px-5">IP</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {logs.map((r, i) => (
               <TableRow key={i} className="border-rule align-top">
-                <TableCell className="whitespace-nowrap px-5 py-3 text-sm tabular-nums text-fg">{THAI_TIME.format(new Date(r.created_at))}</TableCell>
-                <TableCell className="px-5 py-3 text-sm font-bold text-fg">{r.email ?? "—"}</TableCell>
-                <TableCell className="px-5 py-3 text-sm">
+                <TableCell className="whitespace-nowrap px-3 py-3 sm:px-5 text-sm tabular-nums text-fg">{THAI_TIME.format(new Date(r.created_at))}</TableCell>
+                <TableCell className="px-3 py-3 sm:px-5 text-sm font-bold text-fg">{r.email ?? "—"}</TableCell>
+                <TableCell className="px-3 py-3 sm:px-5 text-sm">
                   <Badge className={KIND_STYLE[r.kind] ?? "bg-surface-2 text-fg"}>{r.kind}</Badge>
                 </TableCell>
-                <TableCell className="px-5 py-3 text-sm text-fg">{r.detail}</TableCell>
-                <TableCell className="whitespace-nowrap px-5 py-3 text-sm tabular-nums text-muted">{r.ip ?? "—"}</TableCell>
+                <TableCell className="px-3 py-3 sm:px-5 text-sm text-fg">{r.detail}</TableCell>
+                <TableCell className="hidden whitespace-nowrap px-3 py-3 text-sm tabular-nums text-muted sm:table-cell md:px-5">{r.ip ?? "—"}</TableCell>
               </TableRow>
             ))}
             {logs.length === 0 && (

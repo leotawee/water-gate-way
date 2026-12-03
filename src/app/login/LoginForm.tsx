@@ -8,16 +8,6 @@ import RequiredMark from "@/app/admin/_components/RequiredMark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 const MESSAGES = {
   invalid: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
@@ -27,8 +17,6 @@ const MESSAGES = {
 export default function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signIn, undefined);
   const error = state?.error ? MESSAGES[state.error] : null;
-  // WHY: keyed to the state object, not the text, so the same error again after a dismiss reopens the modal.
-  const [dismissed, setDismissed] = useState<unknown>(null);
   // WHY: controlled, so React's form reset after the action keeps the email (as in RegisterForm); only the password clears.
   const [email, setEmail] = useState("");
 
@@ -65,28 +53,22 @@ export default function LoginForm({ next }: { next: string }) {
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg">
         <input type="checkbox" name="remember" id="remember" className="size-4 accent-fg" /> จดจำฉันไว้ในอุปกรณ์นี้ 30 วัน
       </label>
+      {/* WHY inline, not a modal: the error belongs to the fields it describes, and focus must
+          stay in the form — a programmatic dialog sent keyboard users back to document.body. */}
+      {error && (
+        <p
+          role="alert"
+          className="anim-rise-in flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm font-bold text-danger"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            เข้าสู่ระบบไม่สำเร็จ — <span className="font-normal">{error}</span>
+          </span>
+        </p>
+      )}
       <Button type="submit" disabled={pending} aria-busy={pending} className="w-full">
         {pending ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}
       </Button>
-      <AlertDialog
-        open={!!error && dismissed !== state}
-        onOpenChange={(o) => {
-          if (!o) setDismissed(state);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-danger-soft text-danger">
-              <CircleAlert strokeWidth={1.75} />
-            </AlertDialogMedia>
-            <AlertDialogTitle>เข้าสู่ระบบไม่สำเร็จ</AlertDialogTitle>
-            <AlertDialogDescription>{error}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction>ตกลง</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </form>
   );
 }

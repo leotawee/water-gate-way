@@ -24,7 +24,7 @@ const SORTS: Record<string, string> = {
   email: "อีเมล a–z",
 };
 
-const FIELD = "grid min-w-0 flex-1 gap-1.5 sm:max-w-44";
+const FIELD = "grid min-w-44 flex-1 gap-1.5 sm:max-w-44";
 
 /* Role badges carry the page's colour: admin wears the accent tint (the privileged role), operator
    the warn tint, viewer the neutral one — so the privileged rows are findable at squint distance. */
@@ -128,11 +128,11 @@ export default async function AdminUsersPage({ searchParams }: Props) {
         <Table className="min-w-full text-sm">
           <TableHeader className="text-left text-sm text-muted">
             <TableRow className="border-rule hover:bg-transparent">
-              <TableHead className="px-5 py-3 font-normal text-muted">อีเมล</TableHead>
-              <TableHead className="px-5 py-3 font-normal text-muted">บทบาท</TableHead>
-              <TableHead className="px-5 py-3 font-normal text-muted">สถานะ</TableHead>
-              <TableHead className="px-5 py-3 text-right font-normal text-muted">สร้างเมื่อ</TableHead>
-              <TableHead className="px-5 py-3 font-normal text-muted">
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">อีเมล</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">บทบาท</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">สถานะ</TableHead>
+              <TableHead className="hidden px-3 py-3 text-right font-normal text-muted sm:table-cell md:px-5">สร้างเมื่อ</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">
                 <span className="sr-only">จัดการ</span>
               </TableHead>
             </TableRow>
@@ -143,20 +143,20 @@ export default async function AdminUsersPage({ searchParams }: Props) {
               const self = u.id === me.id;
               return (
                 <TableRow key={u.id} className="border-rule align-top hover:bg-transparent">
-                  <TableCell className="px-5 py-3 font-bold whitespace-nowrap text-fg">
+                  <TableCell className="px-3 py-3 sm:px-5 font-bold whitespace-nowrap text-fg">
                     <span className="flex min-h-11 items-center">
                       {u.email}
                       {self && <span className="ml-2 font-normal text-muted">(คุณ)</span>}
                     </span>
                   </TableCell>
-                  <TableCell className="px-5 py-3">
+                  <TableCell className="px-3 py-3 sm:px-5">
                     <span className="flex min-h-11 items-center">
                       <Badge className={ROLE_BADGE[u.role] ?? "bg-surface-2 text-fg"}>
                         {ROLE_THAI[u.role] ?? u.role}
                       </Badge>
                     </span>
                   </TableCell>
-                  <TableCell className="px-5 py-3">
+                  <TableCell className="px-3 py-3 sm:px-5">
                     <span className="flex min-h-11 items-center">
                       {u.disabled ? (
                         <Badge className="bg-danger-soft text-danger">ปิดใช้งาน</Badge>
@@ -165,10 +165,10 @@ export default async function AdminUsersPage({ searchParams }: Props) {
                       )}
                     </span>
                   </TableCell>
-                  <TableCell className="px-5 py-3 text-right text-muted tabular-nums">
+                  <TableCell className="hidden px-3 py-3 text-right text-muted tabular-nums sm:table-cell md:px-5">
                     <span className="flex min-h-11 items-center justify-end">{u.created_at.toISOString().slice(0, 10)}</span>
                   </TableCell>
-                  <TableCell className="px-5 py-3">
+                  <TableCell className="px-3 py-3 sm:px-5">
                     {/* All account configuration lives in one dialog; the row stays a single quiet icon. */}
                     <span className="flex min-h-11 items-center">
                       <UserConfigDialog

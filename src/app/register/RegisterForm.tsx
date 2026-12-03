@@ -8,16 +8,6 @@ import RequiredMark from "@/app/admin/_components/RequiredMark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 function message(state: RegisterState): string | null {
   switch (state?.error) {
@@ -39,8 +29,6 @@ export default function RegisterForm() {
   // WHY: controlled, so React's reset after the action leaves the email in place; the passwords clear.
   const [email, setEmail] = useState("");
   const error = message(state);
-  // WHY: keyed to the state object, not the text, so the same error again after a dismiss reopens the modal.
-  const [dismissed, setDismissed] = useState<unknown>(null);
 
   return (
     <form action={action} className="space-y-5">
@@ -94,28 +82,22 @@ export default function RegisterForm() {
           invalid={state?.error === "mismatch"}
         />
       </div>
+      {/* WHY inline, not a modal: same contract as LoginForm — the error sits with its fields
+          and focus never leaves the form. */}
+      {error && (
+        <p
+          role="alert"
+          className="anim-rise-in flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm font-bold text-danger"
+        >
+          <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            สมัครใช้งานไม่สำเร็จ — <span className="font-normal">{error}</span>
+          </span>
+        </p>
+      )}
       <Button type="submit" disabled={pending} aria-busy={pending} className="w-full">
         {pending ? "กำลังสมัคร…" : "สมัครใช้งาน"}
       </Button>
-      <AlertDialog
-        open={!!error && dismissed !== state}
-        onOpenChange={(o) => {
-          if (!o) setDismissed(state);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-danger-soft text-danger">
-              <CircleAlert strokeWidth={1.75} />
-            </AlertDialogMedia>
-            <AlertDialogTitle>สมัครใช้งานไม่สำเร็จ</AlertDialogTitle>
-            <AlertDialogDescription>{error}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction>ตกลง</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </form>
   );
 }

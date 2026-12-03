@@ -62,7 +62,7 @@ export default function GateConfigDialog({ gate }: { gate: ConfigGate }) {
                 lng={gate.lng}
                 hasDevice={gate.hasDevice}
               />
-              <Button type="submit" className="justify-self-start">
+              <Button type="submit" className="w-full">
                 บันทึกการแก้ไข
               </Button>
             </ActionForm>

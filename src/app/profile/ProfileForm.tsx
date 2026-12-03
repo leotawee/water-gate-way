@@ -6,6 +6,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadAvatar, updateProfile, removeAvatar } from "./actions";
+import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -112,26 +113,43 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
             </Button>
           )}
         </form>
-        <p className="mt-1 text-muted">
-          {compressError ? (
-            <span className="font-bold text-danger">{compressError}</span>
-          ) : (
-            "JPG/PNG ใดก็ได้ ระบบจะครอบเป็นจัตุรัส 256px และบีบอัดเป็น WebP ก่อนบันทึก"
-          )}
-          {removeState?.error && <span className="ml-2 font-bold text-danger">{removeState.error}</span>}
-        </p>
+        {compressError ? (
+          <p role="alert" className="mt-1 flex items-center gap-1.5 font-bold text-danger">
+            <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {compressError}
+          </p>
+        ) : (
+          <p className="mt-1 text-muted">JPG/PNG ใดก็ได้ ระบบจะครอบเป็นจัตุรัส 256px และบีบอัดเป็น WebP ก่อนบันทึก</p>
+        )}
+        {removeState?.error && (
+          <p role="alert" className="mt-1 flex items-center gap-1.5 font-bold text-danger">
+            <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {removeState.error}
+          </p>
+        )}
         {row.hasAvatar && !pending && (
           <form action={removeAction} className="mt-1">
             <Button type="submit" variant="ghostDanger" size="sm" className="min-h-11 px-2.5" disabled={removing}>
               ลบรูปโปรไฟล์
             </Button>
-            {removeState?.ok && <span className="ml-2 text-on">ลบแล้ว</span>}
+            {removeState?.ok && (
+              <span role="status" className="ml-2 font-bold text-on">
+                ลบแล้ว
+              </span>
+            )}
           </form>
         )}
         {state?.ok && (
-          <span className="text-on">อัปโหลดแล้ว — ระบบบันทึกรูปใหม่แทนรูปเก่าแล้ว</span>
+          <p role="status" className="mt-1 font-bold text-on">
+            อัปโหลดแล้ว — ระบบบันทึกรูปใหม่แทนรูปเก่าแล้ว
+          </p>
         )}
-        {state?.error && <span className="ml-2 font-bold text-danger">{state.error}</span>}
+        {state?.error && (
+          <p role="alert" className="mt-1 flex items-center gap-1.5 font-bold text-danger">
+            <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {state.error}
+          </p>
+        )}
       </div>
     </div>
   );

@@ -11,11 +11,13 @@ const WIRES = [
 /** Wire-break loops; a broken loop is an alarm, so it uses the danger tone. */
 export default function WireBreakCard({ wireBreak, live }: { wireBreak: GateStatus["wireBreak"] | null; live: boolean }) {
   return (
-    <section aria-labelledby="wire-heading">
+    <section aria-labelledby="wire-heading" className="flex h-full min-w-0 flex-col">
       <CardTitle id="wire-heading" icon={Cable}>
         สายขาด
       </CardTitle>
-      <dl className="mt-2">
+      {/* WHY fills the grid row the electric card stretches: the dl centers instead of leaving
+          a dead zone under the last row. */}
+      <dl className="mt-2 flex h-full flex-1 flex-col justify-center">
         {WIRES.map(({ key, label }) => {
           // WHY: stale telemetry must never look live; an unread loop reads as unknown.
           const broken = live ? (wireBreak?.[key] ?? null) : null;

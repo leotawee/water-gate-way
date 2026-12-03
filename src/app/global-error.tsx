@@ -15,7 +15,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 
   return (
     <html lang="th">
-      <body style={{ margin: 0, backgroundColor: "#f4f5f2", color: "#142029", fontFamily: "system-ui, sans-serif" }}>
+      <body style={{ margin: 0, backgroundColor: "#f3f6fb", color: "#142029", fontFamily: "system-ui, sans-serif" }}>
         <div style={{ display: "flex", minHeight: "100dvh", alignItems: "center", justifyContent: "center", padding: "40px 16px" }}>
           <div style={{ width: "100%", maxWidth: 448, backgroundColor: "#ffffff", border: "1px solid #e1e4df", borderRadius: 8, padding: 24 }}>
             <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>เกิดข้อผิดพลาดในหน้านี้</h1>
@@ -30,7 +30,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                   cursor: "pointer",
                   border: "none",
                   borderRadius: 6,
-                  padding: "10px 16px",
+                  padding: "12px 16px",
                   fontSize: 14,
                   fontWeight: 700,
                   backgroundColor: "#142029",
@@ -46,7 +46,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                 style={{
                   border: "1px solid #c9cec6",
                   borderRadius: 6,
-                  padding: "10px 16px",
+                  padding: "12px 16px",
                   fontSize: 14,
                   fontWeight: 700,
                   backgroundColor: "#ffffff",

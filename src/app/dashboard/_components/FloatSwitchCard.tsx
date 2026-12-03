@@ -17,11 +17,13 @@ const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5"
 /** Level sensors in fallback order with the one in use (on/off/unknown vocabulary). */
 export default function FloatSwitchCard({ live }: { live: boolean }) {
   return (
-    <section aria-labelledby="float-heading">
+    <section aria-labelledby="float-heading" className="flex h-full min-w-0 flex-col">
       <CardTitle id="float-heading" icon={Waves}>
         เซ็นเซอร์วัดระดับน้ำ
       </CardTitle>
-      <dl className="mt-2">
+      {/* WHY fills the grid row the electric card stretches: the dl centers instead of leaving
+          a dead zone under the last row. */}
+      <dl className="mt-2 flex h-full flex-1 flex-col justify-center">
         {SOURCES.map(({ key, label }) => (
           <div key={key} className={ROW}>
             <dt className="text-sm text-muted">{label}</dt>

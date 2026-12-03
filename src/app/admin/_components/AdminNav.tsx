@@ -5,10 +5,12 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, MapPin, ScrollText, Users } from "lucide-react";
 
 const TABS = [
-  { href: "/admin", label: "ภาพรวม", icon: LayoutDashboard },
-  { href: "/admin/users", label: "ผู้ใช้", icon: Users },
-  { href: "/admin/gates", label: "ประตูน้ำ", icon: MapPin },
-  { href: "/admin/logs", label: "บันทึกเหตุการณ์", icon: ScrollText },
+  { href: "/admin", label: "ภาพรวม", short: "ภาพรวม", icon: LayoutDashboard },
+  { href: "/admin/users", label: "ผู้ใช้", short: "ผู้ใช้", icon: Users },
+  { href: "/admin/gates", label: "ประตูน้ำ", short: "ประตูน้ำ", icon: MapPin },
+  // WHY the short form: at 375px the full label pushed the tab bar 74px past the viewport and
+  // the last tab was cut mid-glyph with no scroll affordance.
+  { href: "/admin/logs", label: "บันทึกเหตุการณ์", short: "บันทึก", icon: ScrollText },
 ] as const;
 
 /** Admin sub-navigation as tabs. "/admin" matches only exactly; the other tabs match their prefix. */
@@ -31,7 +33,9 @@ export default function AdminNav() {
                 }`}
               >
                 <tab.icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                {tab.label}
+                {/* WHY two spans: phones get the short form, sm+ the full one (see TABS note). */}
+                <span className="sm:hidden">{tab.short}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </Link>
             </li>
           );

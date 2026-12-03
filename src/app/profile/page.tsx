@@ -47,10 +47,10 @@ export default async function ProfilePage() {
     <div className="flex min-h-dvh flex-col bg-bg">
       <AppHeader active={null} isAdmin={user.role === "admin"} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-12 sm:px-6">
-        <h1 className="text-2xl font-bold text-fg">โปรไฟล์ของฉัน</h1>
+        <h1 className="text-[22px] leading-tight font-bold text-fg">โปรไฟล์ของฉัน</h1>
 
-        <section aria-labelledby="profile-edit-heading" className="mt-6 rounded-2xl border border-border bg-surface p-5 sm:p-6">
-          <h2 id="profile-edit-heading" className="sr-only">
+        <section aria-labelledby="profile-edit-heading" className="mt-6 rounded-lg border border-border bg-surface p-5 sm:p-6">
+          <h2 id="profile-edit-heading" className="mb-3 text-lg font-bold text-fg">
             แก้ไขโปรไฟล์
           </h2>
           {profile ? (
@@ -70,9 +70,9 @@ export default async function ProfilePage() {
           )}
         </section>
 
-        <section aria-labelledby="activity-heading" className="mt-6 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <section aria-labelledby="activity-heading" className="mt-6 rounded-lg border border-border bg-surface p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="activity-heading" className="text-base font-bold text-fg">
+            <h2 id="activity-heading" className="text-lg font-bold text-fg">
               กิจกรรมล่าสุดของคุณ
             </h2>
             {user.role === "admin" && (

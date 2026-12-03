@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Droplets, ShieldCheck } from "lucide-react";
-import AppHeader, { BrandMark } from "@/components/AppHeader";
+import { BrandMark } from "@/components/AppHeader";
 import LogoutButton from "@/components/LogoutButton";
 import { useGateStatus } from "@/hooks/useGateStatus";
 import { isStale } from "@/lib/telemetry/stale";
@@ -50,11 +50,14 @@ function DashboardHeader({
   isAdmin,
   stale,
   now,
+  status,
 }: {
   gate: Gate;
   isAdmin: boolean;
   stale: boolean;
   now: number | null;
+  /** Overrides the telemetry link pill — used by NoDevice, where "online" would be a lie. */
+  status?: ReactNode;
 }) {
   return (
     <header className="bg-brand text-white">
@@ -80,7 +83,8 @@ function DashboardHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {stale ? (
+          {status ?? (
+            stale ? (
             <span className="pill bg-danger-soft text-danger">
               <span
                 className="size-2 rounded-full bg-danger"
@@ -93,6 +97,7 @@ function DashboardHeader({
               <span className="size-2 rounded-full bg-on" aria-hidden="true" />
               ออนไลน์
             </span>
+          )
           )}
           <span
             className="min-w-[5.5rem] rounded-xl bg-white/15 px-3 py-2 text-center text-sm font-bold tabular-nums"
@@ -106,7 +111,7 @@ function DashboardHeader({
           <div className="flex items-center gap-1 rounded-xl bg-white/10 p-1">
             <Link
               href="/"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) hover:bg-white/15"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
             >
               <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
               แผนที่
@@ -114,14 +119,14 @@ function DashboardHeader({
             {isAdmin && (
               <Link
                 href="/admin"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) hover:bg-white/15"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
               >
                 <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 ผู้ดูแลระบบ
               </Link>
             )}
             <LogoutButton
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) hover:bg-white/15"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
               /* WHY: icon-only on a phone so pill, clock and both links fit one row; the word stays for screen readers. */
               labelClassName="sr-only sm:not-sr-only"
             />
@@ -129,26 +134,6 @@ function DashboardHeader({
         </div>
       </div>
     </header>
-  );
-}
-
-function Shell({
-  isAdmin,
-  children,
-}: {
-  isAdmin: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex min-h-dvh flex-col bg-bg">
-      <AppHeader active={null} isAdmin={isAdmin} />
-      <main
-        id="main"
-        className="mx-auto w-full max-w-[1376px] flex-1 px-4 pt-6 pb-12 sm:px-6 lg:px-8"
-      >
-        {children}
-      </main>
-    </div>
   );
 }
 
@@ -198,10 +183,10 @@ function LiveDashboard({ gate, role }: Props) {
               <ElectricCard pzem={status?.pzem ?? null} devices={status?.devices ?? null} live={live} />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-start-2 lg:row-start-2">
-              <div className={TILE}>
+              <div className={TILE + " flex flex-col"}>
                 <FloatSwitchCard live={live} />
               </div>
-              <div className={TILE}>
+              <div className={TILE + " flex flex-col"}>
                 <WireBreakCard wireBreak={status?.wireBreak ?? null} live={live} />
               </div>
             </div>
@@ -218,7 +203,7 @@ function LiveDashboard({ gate, role }: Props) {
               <CardTitle id="water-level-heading" as="h2" icon={Droplets} className="mb-4 text-base">
                 ระดับน้ำ
               </CardTitle>
-              <div className="grid flex-1 grid-cols-1 gap-8 md:grid-cols-[auto_minmax(0,1fr)]">
+              <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
                 <LevelGauge
                   liquid={status?.radar.liquid ?? null}
                   airGap={status?.radar.airGap ?? null}
@@ -248,38 +233,57 @@ function LiveDashboard({ gate, role }: Props) {
 }
 
 function NoDevice({ gate, role }: { gate: Gate; role: SessionUser["role"] }) {
+  const now = useNow();
   return (
-    <Shell isAdmin={role === "admin"}>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-fg">{gate.name}</h1>
-        <p className="mt-2 flex items-center gap-3 text-sm text-muted">
-          <StatePill tone="off">ยังไม่ติดตั้งอุปกรณ์</StatePill>
-          <span className="tabular-nums">
-            พิกัด {gate.lat.toFixed(4)}, {gate.lng.toFixed(4)}
+    <div className="flex min-h-dvh flex-col bg-bg">
+      {/* WHY the same brand header as LiveDashboard: switching a gate to "มีอุปกรณ์" must not swap
+          the page's whole chrome — pre-install and live read as one surface. The pill says what IS
+          true here (not installed); telemetry never flows, so "online" would be a lie. */}
+      <DashboardHeader
+        gate={gate}
+        isAdmin={role === "admin"}
+        stale
+        now={now}
+        status={
+          <span className="pill bg-white/15 text-white/80">
+            <span className="size-2 rounded-full border border-white/60" aria-hidden="true" />
+            ยังไม่ติดตั้งอุปกรณ์
           </span>
-        </p>
-      </div>
-      <section className="max-w-2xl rounded-2xl border border-border bg-surface p-5">
-        <h2 className="text-base font-bold text-fg">
-          ประตูนี้ยังไม่มีเซนเซอร์หรือกล้อง
-        </h2>
-        <p className="mt-2 text-sm text-fg">
-          เมื่อติดตั้งบอร์ด STM32 และกล้องแล้ว ผู้ดูแลระบบเปิด
-          &ldquo;มีอุปกรณ์&rdquo; ในหน้าจัดการประตูน้ำ หน้านี้จะแสดงระดับน้ำ
-          ปุ่มควบคุม และกล้องสด
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button variant="outline" asChild>
-            <Link href="/">กลับไปแผนที่</Link>
-          </Button>
-          {role === "admin" && (
-            <Button variant="outline" asChild>
-              <Link href="/admin/gates">จัดการประตูน้ำ</Link>
-            </Button>
-          )}
+        }
+      />
+      <main
+        id="main"
+        className="stagger mx-auto w-full max-w-[1680px] flex-1 space-y-6 px-4 pt-6 pb-12 sm:px-6 lg:px-8"
+      >
+        <div>
+          <p className="mt-1 flex items-center gap-3 text-sm text-muted">
+            <span className="tabular-nums">
+              พิกัด {gate.lat.toFixed(4)}, {gate.lng.toFixed(4)}
+            </span>
+          </p>
         </div>
-      </section>
-    </Shell>
+        <section className="max-w-2xl rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-base font-bold text-fg">
+            ประตูนี้ยังไม่มีเซนเซอร์หรือกล้อง
+          </h2>
+          <p className="mt-2 text-sm text-fg">
+            เมื่อติดตั้งบอร์ด STM32 และกล้องแล้ว ผู้ดูแลระบบเปิด
+            &ldquo;มีอุปกรณ์&rdquo; ในหน้าจัดการประตูน้ำ หน้านี้จะแสดงระดับน้ำ
+            ปุ่มควบคุม และกล้องสด
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button variant="outline" asChild>
+              <Link href="/">กลับไปแผนที่</Link>
+            </Button>
+            {role === "admin" && (
+              <Button variant="outline" asChild>
+                <Link href="/admin/gates">จัดการประตูน้ำ</Link>
+              </Button>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }
 

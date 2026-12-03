@@ -5,11 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import AdminShell from "../_components/AdminShell";
 import CreateGateDialog from "../_components/CreateGateDialog";
-import FilterForm, { FilterSelect } from "../_components/FilterForm";
+import FilterForm, { FIELD_LABEL, FilterSelect } from "../_components/FilterForm";
 import GateConfigDialog from "../_components/GateConfigDialog";
 import { firstParam } from "../_components/shared";
-
-const FIELD_LABEL = "text-sm font-normal text-muted";
 
 type Props = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
 
@@ -55,7 +53,7 @@ export default async function AdminGatesPage({ searchParams }: Props) {
       <div className="rounded-lg border border-border bg-surface">
         <div className="border-b border-rule px-5 py-4">
           <FilterForm ariaLabel="กรองประตูน้ำ" className="flex flex-wrap items-end gap-x-4 gap-y-3">
-            <div className="grid min-w-0 flex-1 gap-1.5 sm:max-w-64">
+            <div className="grid min-w-56 flex-1 gap-1.5 sm:max-w-64">
               <span className={FIELD_LABEL}>ค้นหา</span>
               <Input name="q" type="search" defaultValue={q} placeholder="ชื่อ รหัส หรือที่ตั้ง…" className="w-full" />
             </div>
@@ -103,10 +101,11 @@ export default async function AdminGatesPage({ searchParams }: Props) {
               <span className="hidden text-sm text-muted tabular-nums md:block">
                 {g.lat.toFixed(4)}, {g.lng.toFixed(4)}
               </span>
-              <span className="hidden sm:block">
-                {g.hasDevice ? <Badge className="bg-on-soft text-on">มีอุปกรณ์</Badge> : <Badge variant="outline">ยังไม่ติดตั้ง</Badge>}
-              </span>
-              {/* WHY: only the exception gets a mark; a visible gate is the normal case. */}
+              {/* WHY exception-only: a missing device is the majority state — a badge per row is
+                  noise, and an inactive no-device row stacked two outline pills (one orphaned on
+                  phones, where the old device badge was hidden). Device presence and hidden state
+                  are the two exceptions worth a mark. */}
+              {g.hasDevice && <Badge className="bg-on-soft text-on">มีอุปกรณ์</Badge>}
               {!g.active && <Badge variant="outline" className="border-dashed text-muted">ซ่อนอยู่</Badge>}
               <GateConfigDialog gate={g} />
             </li>

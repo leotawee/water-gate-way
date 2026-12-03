@@ -21,10 +21,11 @@ export default async function HomePage() {
           <Suspense fallback={null}>
             <WaterGateMapLoader gates={gates} />
           </Suspense>
-          {/* WHY: z-[1000] sits above Leaflet's panes and controls. */}
+          {/* WHY: z-[1000] sits above Leaflet's panes and controls; bottom-12 clears Leaflet's
+              bottom-right attribution strip, which this button otherwise covers on every phone. */}
           <a
             href="#gate-list"
-            className="absolute right-3 bottom-3 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-md border border-control bg-surface px-3 text-sm font-bold text-fg transition-colors duration-150 hover:bg-surface-2 lg:hidden"
+            className="absolute right-3 bottom-12 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-md border border-control bg-surface px-3 text-sm font-bold text-fg transition-colors duration-(--dur-fast) pointer-fine:hover:bg-surface-2 lg:hidden"
           >
             <List className="size-4" strokeWidth={1.75} aria-hidden="true" />
             ดูรายการประตูน้ำ
@@ -34,7 +35,7 @@ export default async function HomePage() {
         <aside
           id="gate-list"
           aria-labelledby="gate-list-heading"
-          className="order-2 flex min-h-0 shrink-0 scroll-mt-12 flex-col border-t border-border bg-surface lg:order-1 lg:w-[360px] lg:border-t-0 lg:border-r"
+          className="order-2 flex min-h-0 shrink-0 scroll-mt-14 flex-col border-t border-border bg-surface lg:order-1 lg:w-[360px] lg:border-t-0 lg:border-r"
         >
           <header className="px-5 pt-5 pb-3">
             <h1 id="gate-list-heading" className="flex items-center gap-2.5 text-2xl font-bold text-fg">
@@ -50,7 +51,7 @@ export default async function HomePage() {
               <li key={g.id}>
                 <Link
                   href={`/dashboard?gate=${encodeURIComponent(g.id)}`}
-                  className="group flex items-center gap-3 rounded-md px-3 py-3 transition-colors duration-150 hover:bg-surface-2"
+                  className="group flex items-center gap-3 rounded-md px-3 py-3 transition-colors duration-(--dur-fast) pointer-fine:hover:bg-surface-2"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-base font-bold text-fg">{g.name}</span>
@@ -70,7 +71,7 @@ export default async function HomePage() {
               </li>
             ))}
             {gates.length === 0 && (
-              <li className="mx-3 rounded-md border border-dashed border-border px-4 py-4 text-sm text-muted">
+              <li className="mx-3 rounded-md border border-dashed border-border py-4 pr-4 text-sm text-muted">
                 ยังไม่มีประตูน้ำในระบบ ผู้ดูแลระบบเพิ่มได้ที่หน้าจัดการประตูน้ำ
               </li>
             )}

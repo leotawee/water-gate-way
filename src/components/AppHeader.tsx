@@ -25,7 +25,7 @@ export function Wordmark({ className = "h-16 w-auto" }: { className?: string }) 
 // WHY: the product name is not an h1; each page owns its one h1.
 export default function AppHeader({ active, isAdmin }: AppHeaderProps) {
   return (
-    <header className="z-[1000] flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
+    <header className="z-[1000] flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
       {/* Visually hidden until focused; the global :focus-visible outline gives it the accent ring. */}
       <a
         href="#main"
@@ -54,7 +54,7 @@ export default function AppHeader({ active, isAdmin }: AppHeaderProps) {
         {/* WHY: the word stays visible at every width; a phone user must find sign-out without guessing.
             Signing out ends the session for the whole device, so it asks once behind a modal (LogoutButton).
             Sign-out wears the danger voice: a destructive affordance should not look like navigation. */}
-        <LogoutButton className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-danger transition-colors duration-150 hover:bg-danger-soft" />
+        <LogoutButton className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-danger transition-colors duration-(--dur-fast) pointer-fine:hover:bg-danger-soft" />
       </div>
     </header>
   );
@@ -67,8 +67,8 @@ function NavItem({ href, icon: Icon, current, children }: { href: string; icon: 
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm transition-colors duration-150 ${
-        current ? "bg-tint-blue font-bold text-accent" : "text-muted hover:bg-surface-2 hover:text-fg"
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm transition-colors duration-(--dur-fast) ${
+        current ? "bg-tint-blue font-bold text-accent" : "text-muted pointer-fine:hover:bg-surface-2 pointer-fine:hover:text-fg"
       }`}
     >
       <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
