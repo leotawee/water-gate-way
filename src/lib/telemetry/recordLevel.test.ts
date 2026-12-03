@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { GateStatus } from "./parseStatus";
-import { createLevelRecorder, sampleMs, DEFAULT_SAMPLE_SEC } from "./recordLevel";
+import { createLevelRecorder, deviceIdFor, sampleMs, DEFAULT_SAMPLE_SEC } from "./recordLevel";
 
 const T0 = "2026-01-01T00:00:00.000Z";
 
@@ -13,6 +13,14 @@ const status = (liquid: number | null, receivedAt: string): GateStatus => ({
   devices: { pump: null, alarm: null, light: null, relay1: null, relay2: null, master1: null },
   personCount: null,
   receivedAt,
+});
+
+describe("deviceIdFor", () => {
+  // WHY: gate-1's chart history predates multi-gate and lives under "stm32-radar".
+  it("gate-1 keeps the legacy stm32-radar device id; other gates use their gate id", () => {
+    expect(deviceIdFor("gate-1")).toBe("stm32-radar");
+    expect(deviceIdFor("gate-2")).toBe("gate-2");
+  });
 });
 
 describe("sampleMs", () => {

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "@/lib/auth/dal";
 import { webrtcByUser } from "@/lib/auth/rateLimit";
-import { CAMERAS } from "@/lib/gates";
+import { ALL_CAMERAS } from "@/lib/gates";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED: ReadonlySet<string> = new Set(CAMERAS);
+const ALLOWED = ALL_CAMERAS;
 const RELAY_TIMEOUT_MS = 10_000;
 // An SDP offer is a few KB at most; anything bigger is abuse or a client bug.
 const MAX_OFFER_BYTES = 64 * 1024;
@@ -46,7 +46,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const src = new URL(request.url).searchParams.get("src");
-  if (!src || !ALLOWED.has(src)) return err("invalid_src", 400);
+  // WHY Object.hasOwn: "src" is URL-supplied; a bare index read would let prototype keys pass.
+  if (!src || !Object.hasOwn(ALLOWED, src)) return err("invalid_src", 400);
 
   const offer = await request.text();
   if (!offer || !offer.startsWith("v=0") || offer.length > MAX_OFFER_BYTES) return err("invalid_sdp", 400);

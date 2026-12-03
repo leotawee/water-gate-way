@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "@/lib/auth/dal";
 import { subscribeStatus } from "@/lib/telemetry/broker";
+import { isGateId } from "@/lib/telemetry/topics";
+import { getGate } from "@/lib/gatesDb";
 
 // WHY: per-user, long-lived response; must never be prerendered or cached.
 export const dynamic = "force-dynamic";
@@ -36,7 +38,21 @@ export async function HEAD(): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   const auth = await authenticate();
   if ("deny" in auth) return auth.deny;
+  // WHY default gate-1: pre-multi-gate EventSource URLs had no gate param; they keep working.
+  const rawGate = new URL(request.url).searchParams.get("gate") ?? "gate-1";
+  if (!isGateId(rawGate)) return NextResponse.json({ error: "invalid_gate" }, { status: 400 });
   const { userId } = auth;
+  // WHY the DB check: the broker keeps bounded per-gate state; a self-signup opening streams for
+  // gate-2..gate-999 would otherwise fill that cap and starve the real cabinets. Only an active
+  // gate with hardware may hold a stream (the dashboard only opens one for such gates anyway).
+  let gateExists: boolean;
+  try {
+    gateExists = (await getGate(rawGate))?.hasDevice === true;
+  } catch (e) {
+    console.error("[status/stream] gate lookup failed:", e);
+    return NextResponse.json({ error: "unavailable" }, { status: 503 });
+  }
+  if (!gateExists) return NextResponse.json({ error: "gate_not_found" }, { status: 404 });
   const open = openStreams.get(userId) ?? 0;
   if (open >= MAX_STREAMS_PER_USER) {
     return NextResponse.json({ error: "too_many_streams" }, { status: 429, headers: { "Retry-After": "10" } });
@@ -76,7 +92,7 @@ export async function GET(request: Request): Promise<Response> {
         }
       };
 
-      unsubscribe = subscribeStatus((e) => send(`data: ${JSON.stringify(e)}\n\n`));
+      unsubscribe = subscribeStatus(rawGate, (e) => send(`data: ${JSON.stringify(e)}\n\n`));
       ping = setInterval(() => send(": ping\n\n"), PING_MS);
       lifetime = setTimeout(() => cleanup(), MAX_LIFETIME_MS);
       if (request.signal.aborted) cleanup();

@@ -1,0 +1,133 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useMemo, useState } from "react";
+import { CircleAlert, LocateFixed } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const GateLocationMap = dynamic(() => import("./GateLocationMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full">
+      <div className="flex h-full items-center justify-center">
+        <div className="size-8 rounded-full border-2 border-muted border-t-transparent animate-spin" aria-hidden="true" />
+      </div>
+      <span className="sr-only">กำลังโหลดแผนที่…</span>
+    </div>
+  ),
+});
+
+const THAILAND = { lat: 15.1, lng: 101.0 };
+
+/** One decimal fixed: inputs and the readout never fight over float noise. */
+const round6 = (n: number) => Number(n.toFixed(6));
+
+/**
+ * Pick a gate position: tap the map, drag the pin, use the device GPS, or type the numbers.
+ * WHY the inputs keep the real `lat`/`lng` names: the server action contract is untouched —
+ * the picker is only a friendlier way to fill the same two fields.
+ */
+export default function GateLocationPicker({ lat, lng }: { lat?: number; lng?: number }) {
+  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(
+    lat !== undefined && lng !== undefined ? { lat: round6(lat), lng: round6(lng) } : null,
+  );
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+
+  const set = useCallback((lat: number, lng: number) => {
+    setPos({ lat: round6(lat), lng: round6(lng) });
+    setGeoError(null);
+  }, []);
+
+  const useHere = useCallback(() => {
+    if (!("geolocation" in navigator)) {
+      setGeoError("อุปกรณ์นี้ไม่มี GPS");
+      return;
+    }
+    setLocating(true);
+    setGeoError(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocating(false);
+        set(p.coords.latitude, p.coords.longitude);
+      },
+      () => {
+        setLocating(false);
+        setGeoError("หาตำแหน่งไม่ได้ — ลองแตะบนแผนที่แทน");
+      },
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }, [set]);
+
+  const center = useMemo(() => pos ?? THAILAND, [pos]);
+
+  return (
+    <div className="grid gap-2">
+      <Label>
+        พิกัด <span className="font-normal text-muted">(แตะบนแผนที่วางหมุด)</span>
+      </Label>
+      {/* The picker is leaflet; it must never render on the server (WaterGateMapLoader pattern). */}
+      <div className="anim-fade-in h-56 overflow-hidden rounded-md border border-control">
+        <GateLocationMap center={center} marker={pos} onPick={set} />
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor="gate-lat" className="text-sm">
+            ละติจูด
+          </Label>
+          <Input
+            id="gate-lat"
+            name="lat"
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min={-90}
+            max={90}
+            required
+            value={pos?.lat ?? ""}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (e.target.value !== "" && Number.isFinite(v)) set(v, pos?.lng ?? THAILAND.lng);
+            }}
+            className="w-36 tabular-nums"
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="gate-lng" className="text-sm">
+            ลองจิจูด
+          </Label>
+          <Input
+            id="gate-lng"
+            name="lng"
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min={-180}
+            max={180}
+            required
+            value={pos?.lng ?? ""}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (e.target.value !== "" && Number.isFinite(v)) set(pos?.lat ?? THAILAND.lat, v);
+            }}
+            className="w-36 tabular-nums"
+          />
+        </div>
+        <Button type="button" variant="outline" onClick={useHere} disabled={locating} className="gap-2">
+          <LocateFixed className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          {locating ? "กำลังหาตำแหน่ง…" : "ใช้ตำแหน่งปัจจุบัน"}
+        </Button>
+      </div>
+
+      {geoError && (
+        <p role="alert" className="flex items-center gap-1.5 text-sm text-warn">
+          <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {geoError}
+        </p>
+      )}
+    </div>
+  );
+}

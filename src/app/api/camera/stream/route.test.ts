@@ -286,3 +286,20 @@ describe("GET /api/camera/stream", () => {
     reader.releaseLock();
   });
 });
+
+// REGRESSION (multi-device refactor): `ALLOWED[src]` on a plain object let Object.prototype keys
+// ("constructor", "hasOwnProperty") pass the allowlist and reach go2rtc as a stream request.
+describe("src allowlist prototype keys", () => {
+  it.each(["constructor", "hasOwnProperty", "toString", "__proto__"])(
+    "400 invalid_src for %s, never forwarded",
+    async (src) => {
+      const res = await GET(
+        new Request(`${APP}/api/camera/stream?src=${encodeURIComponent(src)}`, {
+          headers: { "sec-fetch-site": "same-origin" },
+        }),
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_src" });
+    },
+  );
+});

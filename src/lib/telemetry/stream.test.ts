@@ -16,6 +16,10 @@ vi.mock("mqtt", () => ({
   }),
 }));
 
+vi.mock("@/lib/gatesDb", () => ({
+  getGate: vi.fn(async () => ({ id: "gate-1", name: "G", lat: 0, lng: 0, hasDevice: true })),
+}));
+
 // Fake DAL: same contract as src/lib/auth/dal.ts without cookies/DB.
 vi.mock("@/lib/auth/dal", async () => {
   const { NextResponse } = await import("next/server");
@@ -42,7 +46,10 @@ import { requireUser } from "@/lib/auth/dal";
 
 const VALID = JSON.stringify({ pzem: { v: 230 }, pump: 1 });
 const client = () => h.clients.at(-1)!;
-const listeners = () => (globalThis as { __wgTelemetry?: { listeners: Set<unknown> } }).__wgTelemetry!.listeners.size;
+const listeners = (gate = "gate-1") => {
+  const gates = (globalThis as { __wgTelemetry?: { gates: Map<string, { listeners: Set<unknown> }> } }).__wgTelemetry!.gates;
+  return gates.get(gate)?.listeners.size ?? 0;
+};
 const msg = (payload: string, topic = "stm32/status/all") => client().emit("message", topic, Buffer.from(payload));
 
 beforeEach(() => {
@@ -64,26 +71,26 @@ afterEach(() => {
 
 describe("broker", () => {
   it("one client per process, credentials from env, both topics", () => {
-    subscribeStatus(() => {});
-    subscribeStatus(() => {});
+    subscribeStatus("gate-1", () => {});
+    subscribeStatus("gate-1", () => {});
     client().emit("connect");
     expect(h.clients).toHaveLength(1);
     expect(client().url).toBe("mqtt://127.0.0.1:1883");
     expect(client().opts).toMatchObject({ username: "nextjs", password: "pw-not-logged" });
     expect(client().subscribe).toHaveBeenCalledWith(
-      ["stm32/status/all", "water/gate/person", "water/gate/status"], expect.anything());
+      ["stm32/status/all", "water/gate/person", "stm32/+/status", "stm32/+/person", "water/gate/status"], expect.anything());
   });
 
   it("does not subscribe MQTT_TOPIC_STATUS twice when equal to the default", () => {
     vi.stubEnv("MQTT_TOPIC_STATUS", "stm32/status/all");
-    subscribeStatus(() => {});
+    subscribeStatus("gate-1", () => {});
     client().emit("connect");
-    expect(client().subscribe).toHaveBeenCalledWith(["stm32/status/all", "water/gate/person"], expect.anything());
+    expect(client().subscribe).toHaveBeenCalledWith(["stm32/status/all", "water/gate/person", "stm32/+/status", "stm32/+/person"], expect.anything());
   });
 
   it('stream emits {type:"conn", state:"disconnected"} when the client emits offline', () => {
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     client().emit("connect");
     client().emit("offline");
     expect(got).toEqual([
@@ -95,7 +102,7 @@ describe("broker", () => {
 
   it("close and error map to disconnected", () => {
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     client().emit("connect");
     client().emit("error", new Error("boom"));
     client().emit("connect");
@@ -111,18 +118,18 @@ describe("broker", () => {
 
   it("valid payload -> one status event", () => {
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     msg(VALID);
     const st = got.filter((e) => e.type === "status");
     expect(st).toHaveLength(1);
     expect(st[0].type === "status" && st[0].status.pzem.voltage).toBe(230);
     // the parsed status also goes to the level recorder
-    expect(recordLevel).toHaveBeenCalledExactlyOnceWith(st[0].type === "status" ? st[0].status : null);
+    expect(recordLevel).toHaveBeenCalledExactlyOnceWith("gate-1", st[0].type === "status" ? st[0].status : null);
   });
 
   it("invalid JSON and non-object payload -> no event, no payload echo in logs", () => {
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     msg("{not json SECRETISH");
     msg("[1,2]");
     expect(got.filter((e) => e.type === "status")).toHaveLength(0);
@@ -132,18 +139,18 @@ describe("broker", () => {
   });
 
   it("new listener immediately receives last conn and last status", () => {
-    subscribeStatus(() => {});
+    subscribeStatus("gate-1", () => {});
     client().emit("connect");
     msg(VALID);
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     expect(got.map((e) => e.type)).toEqual(["conn", "status"]);
     expect(got[0]).toEqual({ type: "conn", state: "connected" });
   });
 
   it("unsubscribe removes the listener", () => {
     const got: StatusEvent[] = [];
-    const off = subscribeStatus((e) => got.push(e));
+    const off = subscribeStatus("gate-1", (e) => got.push(e));
     off();
     client().emit("connect");
     msg(VALID);
@@ -152,10 +159,10 @@ describe("broker", () => {
 
   it("a throwing listener does not affect others", () => {
     const got: StatusEvent[] = [];
-    subscribeStatus(() => {
+    subscribeStatus("gate-1", () => {
       throw new Error("bad listener");
     });
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     client().emit("connect");
     msg(VALID);
     expect(got.map((e) => e.type)).toEqual(["conn", "conn", "status"]);
@@ -163,7 +170,7 @@ describe("broker", () => {
 
   it("person message merges into the last real status, not replacing it", () => {
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     msg(VALID);
     vi.mocked(recordLevel).mockClear();
     msg(JSON.stringify({ person_count: 2, stable: true, source: "pi_yolo" }), "water/gate/person");
@@ -182,7 +189,7 @@ describe("broker", () => {
     vi.useFakeTimers();
     try {
       const got: StatusEvent[] = [];
-      subscribeStatus((e) => got.push(e));
+      subscribeStatus("gate-1", (e) => got.push(e));
       msg(VALID);
       const first = got.filter((e) => e.type === "status")[0];
       const at0 = first.type === "status" ? first.status.receivedAt : "";
@@ -198,7 +205,7 @@ describe("broker", () => {
   it("person message with no prior status emits nothing; the count joins the first real status", () => {
     vi.mocked(recordLevel).mockClear();
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     msg(JSON.stringify({ person_count: 1 }), "water/gate/person");
     expect(got.filter((e) => e.type === "status")).toHaveLength(0);
     msg(VALID);
@@ -212,7 +219,7 @@ describe("broker", () => {
 
   it("invalid person payloads are ignored", () => {
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
+    subscribeStatus("gate-1", (e) => got.push(e));
     msg("{not json", "water/gate/person");
     msg(JSON.stringify({ no_count: 1 }), "water/gate/person");
     msg(JSON.stringify({ person_count: "abc" }), "water/gate/person");
@@ -224,7 +231,7 @@ describe("broker", () => {
     vi.useFakeTimers();
     try {
       const got: StatusEvent[] = [];
-      subscribeStatus((e) => got.push(e));
+      subscribeStatus("gate-1", (e) => got.push(e));
       msg(VALID);
       msg(JSON.stringify({ person_count: 3 }), "water/gate/person");
       vi.advanceTimersByTime(10_000);
@@ -238,11 +245,61 @@ describe("broker", () => {
     }
   });
 
+  it("a canonical per-gate status reaches only that gate's listeners", () => {
+    vi.mocked(recordLevel).mockClear();
+    const g1: StatusEvent[] = [];
+    const g2: StatusEvent[] = [];
+    subscribeStatus("gate-1", (e) => g1.push(e));
+    subscribeStatus("gate-2", (e) => g2.push(e));
+    client().emit("connect");
+    msg(VALID, "stm32/gate-2/status");
+    expect(g2.filter((e) => e.type === "status")).toHaveLength(1);
+    expect(g1.filter((e) => e.type === "status")).toHaveLength(0);
+    // the level recorder is keyed by the gate the topic names
+    expect(recordLevel).toHaveBeenCalledExactlyOnceWith("gate-2", expect.objectContaining({ pzem: expect.anything() }));
+  });
+
+  it("unknown topics are ignored, never parsed", () => {
+    vi.mocked(recordLevel).mockClear();
+    const got: StatusEvent[] = [];
+    subscribeStatus("gate-1", (e) => got.push(e));
+    msg(VALID, "other/tenant/status");
+    msg(VALID, "stm32/not-a-gate/status");
+    expect(got.filter((e) => e.type === "status")).toHaveLength(0);
+    expect(recordLevel).not.toHaveBeenCalled();
+  });
+
+  it("gate-2 keeps its own last status and sampling stream, independent of gate-1", () => {
+    const got: StatusEvent[] = [];
+    subscribeStatus("gate-2", (e) => got.push(e));
+    msg(VALID, "stm32/gate-2/status");
+    // a gate-1 message must not reach or refresh gate-2's listeners
+    msg(VALID);
+    expect(got.filter((e) => e.type === "status")).toHaveLength(1);
+  });
+
+  it("a per-gate person topic reaches only its own gate's listeners", () => {
+    vi.mocked(recordLevel).mockClear();
+    const g1: StatusEvent[] = [];
+    const g2: StatusEvent[] = [];
+    subscribeStatus("gate-1", (e) => g1.push(e));
+    subscribeStatus("gate-2", (e) => g2.push(e));
+    client().emit("connect");
+    msg(VALID, "stm32/gate-2/status");
+    msg(JSON.stringify({ person_count: 4 }), "stm32/gate-2/person");
+    const st = g2.filter((e) => e.type === "status");
+    expect(st).toHaveLength(2);
+    expect(st[1].type === "status" && st[1].status.personCount).toBe(4);
+    // gate-1 hears nothing from gate-2's detector
+    expect(g1.filter((e) => e.type === "status")).toHaveLength(0);
+    expect(recordLevel).toHaveBeenCalledTimes(1);
+  });
+
   it("MQTT_URL unset -> disconnected, no client, password never logged", () => {
     vi.stubEnv("MQTT_URL", "");
     const got: StatusEvent[] = [];
-    subscribeStatus((e) => got.push(e));
-    subscribeStatus(() => {});
+    subscribeStatus("gate-1", (e) => got.push(e));
+    subscribeStatus("gate-1", () => {});
     expect(h.clients).toHaveLength(0);
     expect(got).toEqual([{ type: "conn", state: "disconnected" }]);
     const all = JSON.stringify([vi.mocked(console.error).mock.calls, vi.mocked(console.warn).mock.calls]);
@@ -259,23 +316,23 @@ async function readChunk(res: Response) {
 describe("GET /api/status/stream", () => {
   it("401 without session, no client created", async () => {
     h.user = null;
-    const res = await GET(new Request("http://localhost/api/status/stream"));
+    const res = await GET(new Request("http://localhost/api/status/stream?gate=gate-1"));
     expect(res.status).toBe(401);
     expect(h.clients).toHaveLength(0);
   });
 
   it("503 generic on non-auth failure", async () => {
     vi.mocked(requireUser).mockRejectedValueOnce(new Error("db down"));
-    const res = await GET(new Request("http://localhost/api/status/stream"));
+    const res = await GET(new Request("http://localhost/api/status/stream?gate=gate-1"));
     expect(res.status).toBe(503);
     expect(await res.text()).not.toContain("db down");
   });
 
   it("streams SSE; first chunk is current conn event; abort unsubscribes and closes", async () => {
-    subscribeStatus(() => {});
+    subscribeStatus("gate-1", () => {});
     client().emit("connect");
     const ac = new AbortController();
-    const res = await GET(new Request("http://localhost/api/status/stream", { signal: ac.signal }));
+    const res = await GET(new Request("http://localhost/api/status/stream?gate=gate-1", { signal: ac.signal }));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/event-stream");
     expect(res.headers.get("cache-control")).toBe("no-cache, no-transform");
@@ -297,8 +354,8 @@ describe("GET /api/status/stream", () => {
   it("closes the stream after 10 minutes so the client reconnects and re-authenticates", async () => {
     vi.useFakeTimers();
     try {
-      subscribeStatus(() => {});
-      const res = await GET(new Request("http://localhost/api/status/stream"));
+      subscribeStatus("gate-1", () => {});
+      const res = await GET(new Request("http://localhost/api/status/stream?gate=gate-1"));
       const { reader } = await readChunk(res);
       expect(listeners()).toBe(2);
       vi.advanceTimersByTime(10 * 60_000 - 1);

@@ -24,6 +24,13 @@ export default async function AdminGatesPage({ searchParams }: Props) {
 
   const gates = await listGates({ includeInactive: true });
   const hidden = gates.filter((g) => !g.active).length;
+  // WHY max+1, not the first gap: retired ids belong to physical cabinets; reusing one would
+  // put two different places under one id in old logs and CSVs.
+  const nextNumber =
+    gates.reduce((max, g) => {
+      const m = /gate-([0-9]{1,4})$/.exec(g.id);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 0) + 1;
 
   // WHY in memory: gates are a hand-sized list; filters here read clearer than SQL plumbing.
   let list = gates;
@@ -42,7 +49,7 @@ export default async function AdminGatesPage({ searchParams }: Props) {
       icon={MapPin}
       title="ประตูน้ำ"
       subtitle={`${filtered ? `${list.length} จาก ${gates.length} แห่ง` : `${gates.length} แห่ง`} · ซ่อนอยู่ ${hidden}`}
-      action={<CreateGateDialog />}
+      action={<CreateGateDialog suggestedNumber={nextNumber} />}
     >
       {/* One surface: the filter toolbar sits inside the list card, like the users page. */}
       <div className="rounded-lg border border-border bg-surface">
@@ -105,8 +112,13 @@ export default async function AdminGatesPage({ searchParams }: Props) {
             </li>
           ))}
           {list.length === 0 && (
-            <li className="px-5 py-4 text-sm text-muted">
-              {filtered ? "ไม่มีประตูน้ำที่ตรงกับตัวกรอง" : "ยังไม่มีประตูน้ำ กดปุ่มรูปเพิ่มด้านบนขวาเพื่อเริ่ม"}
+            <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <p className="text-sm text-muted">
+                {filtered
+                  ? "ไม่มีประตูน้ำที่ตรงกับตัวกรอง"
+                  : "ยังไม่มีประตูน้ำ — เพิ่มตู้แรกเพื่อเริ่มใช้งาน"}
+              </p>
+              {!filtered && <CreateGateDialog suggestedNumber={nextNumber} variant="button" />}
             </li>
           )}
         </ul>

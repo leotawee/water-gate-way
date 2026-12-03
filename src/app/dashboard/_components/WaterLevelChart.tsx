@@ -70,7 +70,7 @@ const REFS = [
 ];
 
 /** History of the stored water levels (the last 24 rows), with the CSV export of the same table. */
-export default function WaterLevelChart() {
+export default function WaterLevelChart({ gateId }: { gateId: string }) {
   const [data, setData] = useState<DataPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +78,7 @@ export default function WaterLevelChart() {
 
   const fetchWaterLevels = useCallback(async () => {
     try {
-      const res = await fetch("/api/water-level", { cache: "no-store" });
+      const res = await fetch(`/api/water-level?gate=${encodeURIComponent(gateId)}`, { cache: "no-store" });
       if (res.status === 401) {
         redirectToLogin();
         return;
@@ -96,7 +96,7 @@ export default function WaterLevelChart() {
     } finally {
       setLoading(false);
     }
-  }, [redirectToLogin]);
+  }, [gateId, redirectToLogin]);
 
   useEffect(() => {
     // WHY: the first load awaits the network before any setState, so this is not a synchronous update.
@@ -114,7 +114,7 @@ export default function WaterLevelChart() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <CardTitle icon={ChartLine}>ประวัติ 24 ค่าล่าสุด</CardTitle>
         <Button variant="outline" size="sm" className="min-h-11" asChild>
-          <a id="download-graph-data" href="/api/water-level/download" download="water_levels_report.csv">
+          <a id="download-graph-data" href={`/api/water-level/download?gate=${encodeURIComponent(gateId)}`} download={`water_levels_${gateId}.csv`}>
             <FileDown className="size-4" strokeWidth={1.75} aria-hidden="true" />
             ดาวน์โหลด CSV
           </a>

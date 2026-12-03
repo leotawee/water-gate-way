@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "@/lib/auth/dal";
-import { CAMERAS } from "@/lib/gates";
+import { ALL_CAMERAS } from "@/lib/gates";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED: ReadonlySet<string> = new Set(CAMERAS);
+const ALLOWED = ALL_CAMERAS;
 const CONNECT_TIMEOUT_MS = 10_000;
 // WHY: a camera that sends headers and then nothing would otherwise hold a slot (and a spinning player)
 // until MAX_LIFETIME_MS. Only time spent waiting on go2rtc counts, never browser backpressure.
@@ -15,6 +15,8 @@ const MAX_LIFETIME_MS = 10 * 60_000;
 // WHY: every open stream holds a camera connection on the Pi (3 cameras x 2 tabs).
 const MAX_STREAMS_PER_USER = 6;
 // WHY: each stream is one more copy of the video over the Pi's uplink; past this the feeds stall for everyone.
+// TECH DEBT: the cap is global, but each cabinet has its own Pi uplink — with two live cabinets one
+// gate's viewers can starve the other's. Split into per-gate caps when gate-2 actually streams.
 const MAX_STREAMS_TOTAL = 12;
 // WHY: anyone can sign up as a viewer, so viewers share a smaller pool and the rest stays free for the
 // operators who run the gate.
@@ -48,7 +50,9 @@ export async function GET(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return err("forbidden", 403);
 
   const src = new URL(request.url).searchParams.get("src");
-  if (!src || !ALLOWED.has(src)) return err("invalid_src", 400);
+  // WHY Object.hasOwn: "src" is URL-supplied; a bare index read would let "constructor"
+  // or "hasOwnProperty" pass via Object.prototype and reach go2rtc.
+  if (!src || !Object.hasOwn(ALLOWED, src)) return err("invalid_src", 400);
 
   const count = openStreams.get(userId) ?? 0;
   if (count >= MAX_STREAMS_PER_USER) return err("too_many_streams", 429);

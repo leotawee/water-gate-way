@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const h = vi.hoisted(() => ({ user: null as null | { id: string; role: string }, unsubscribe: null as unknown as ReturnType<typeof import("vitest").vi.fn> }));
+const h = vi.hoisted(() => ({
+  user: null as null | { id: string; role: string },
+  unsubscribe: null as unknown as ReturnType<typeof import("vitest").vi.fn>,
+  /** hasDevice of the looked-up gate; null -> no gate row at all. */
+  gate: true as boolean | null,
+}));
 
 vi.mock("@/lib/auth/dal", async () => {
   const { NextResponse } = await import("next/server");
@@ -25,9 +30,17 @@ vi.mock("@/lib/telemetry/broker", () => {
   return { subscribeStatus: vi.fn(() => h.unsubscribe) };
 });
 
+vi.mock("@/lib/gatesDb", () => ({
+  // Fake gate lookup: same contract as getGate (active gate row, or null).
+  getGate: vi.fn(async (id: string) =>
+    h.gate === null ? null : { id, name: "G", lat: 0, lng: 0, hasDevice: h.gate },
+  ),
+}));
+
 import { GET, HEAD } from "./route";
 
-const get = () => GET(new Request("http://localhost:3000/api/status/stream"));
+const get = (gate?: string) =>
+  GET(new Request("http://localhost:3000/api/status/stream" + (gate ? `?gate=${gate}` : "")));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -78,6 +91,45 @@ describe("GET /api/status/stream", () => {
     expect(again.every((r) => r.status === 200)).toBe(true);
     expect((await get()).status).toBe(429);
     await Promise.all(again.map((r) => r.body!.cancel()));
+  });
+});
+
+describe("gate scoping", () => {
+  it("streams only the requested gate and passes it to subscribeStatus", async () => {
+    h.user = { id: "sse-f", role: "viewer" };
+    h.gate = true;
+    const res = await get("gate-2");
+    expect(res.status).toBe(200);
+    expect(vi.mocked((await import("@/lib/telemetry/broker")).subscribeStatus)).toHaveBeenCalledWith(
+      "gate-2",
+      expect.any(Function),
+    );
+    await res.body!.cancel();
+  });
+
+  it("400 on a malformed gate id without subscribing", async () => {
+    h.user = { id: "sse-g", role: "viewer" };
+    const res = await get("../etc/passwd");
+    expect(res.status).toBe(400);
+    expect(h.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  // REGRESSION: the broker keeps bounded per-gate state; without this check a self-signup could
+  // open streams for gate-2..gate-999, fill the cap, and starve the real cabinets.
+  it("404 on a gate that has no row, without subscribing", async () => {
+    h.user = { id: "sse-h", role: "viewer" };
+    h.gate = null;
+    const res = await get("gate-777");
+    expect(res.status).toBe(404);
+    expect(h.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("404 on a gate without hardware, without subscribing", async () => {
+    h.user = { id: "sse-i", role: "viewer" };
+    h.gate = false;
+    const res = await get("gate-2");
+    expect(res.status).toBe(404);
+    expect(h.unsubscribe).not.toHaveBeenCalled();
   });
 });
 

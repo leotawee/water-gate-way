@@ -2,14 +2,20 @@ import "server-only";
 import { connect, type MqttClient } from "mqtt";
 import { parseStatus, type GateStatus } from "./parseStatus";
 import { recordLevel } from "./recordLevel";
+import {
+  LEGACY_PERSON_TOPIC,
+  LEGACY_STATUS_TOPIC,
+  extraStatusTopic,
+  gateFromPersonTopic,
+  gateFromStatusTopic,
+} from "./topics";
 
 export type ConnState = "connected" | "disconnected";
 export type StatusEvent = { type: "status"; status: GateStatus } | { type: "conn"; state: ConnState };
 type Listener = (e: StatusEvent) => void;
 
-type State = {
-  client: MqttClient | null;
-  conn: ConnState;
+/** Everything that is per gate: last status, its listeners, its detector reading. */
+type GateState = {
   last: GateStatus | null;
   listeners: Set<Listener>;
   lastWarn: number;
@@ -17,10 +23,13 @@ type State = {
   person: { n: number; at: number } | null;
 };
 
-const DEFAULT_TOPIC = "stm32/status/all";
-// WHY: the Pi's YOLO person detector publishes its debounced count here instead of riding
-// stm32/status/all, so it can never overwrite the real device status (messages replace s.last).
-const PERSON_TOPIC = "water/gate/person";
+/** One MQTT connection for the whole process; state fans out per gate. */
+type State = {
+  client: MqttClient | null;
+  conn: ConnState;
+  gates: Map<string, GateState>;
+};
+
 const MAX_PAYLOAD = 64 * 1024;
 // A detector count older than this is not shown (the detector may have died; the STM32 status keeps flowing).
 const PERSON_MAX_AGE_MS = 30_000;
@@ -30,8 +39,23 @@ const PUBLISH_TIMEOUT_MS = 5_000;
 // WHY: globalThis survives Next dev hot reloads, so one broker connection per process, not per reload.
 const g = globalThis as typeof globalThis & { __wgTelemetry?: State };
 
-function emit(s: State, e: StatusEvent) {
-  for (const l of s.listeners) {
+// WHY: a bounded ceiling on known gates. Anyone who can publish could mint unlimited gate ids
+// under stm32/+/status|person; each would grow this Map and a level recorder until the
+// 256 MB container dies. // TECH DEBT: replace with an allowlist of active gates from the DB.
+const MAX_GATES = 64;
+
+function gateState(s: State, gateId: string): GateState | null {
+  let gs = s.gates.get(gateId);
+  if (!gs) {
+    if (s.gates.size >= MAX_GATES) return null;
+    gs = { last: null, listeners: new Set(), lastWarn: -Infinity, person: null };
+    s.gates.set(gateId, gs);
+  }
+  return gs;
+}
+
+function emit(gs: GateState, e: StatusEvent) {
+  for (const l of gs.listeners) {
     try {
       l(e);
     } catch (err) {
@@ -43,7 +67,8 @@ function emit(s: State, e: StatusEvent) {
 function setConn(s: State, conn: ConnState) {
   if (s.conn === conn) return;
   s.conn = conn;
-  emit(s, { type: "conn", state: conn });
+  // The connection is shared, so every gate's listeners hear about it.
+  for (const gs of s.gates.values()) emit(gs, { type: "conn", state: conn });
 }
 
 // WHY: never echo the payload; it is untrusted and may be large.
@@ -54,8 +79,8 @@ function personCountFrom(payload: Buffer): number | null {
   if (payload.length > MAX_PAYLOAD) return null;
   try {
     const o: unknown = JSON.parse(payload.toString("utf8"));
-    if (typeof o !== "object" || o === null || Array.isArray(o)) return null;
-    const v = (o as { person_count?: unknown }).person_count;
+    if (typeof o !== "object" || o === null || Array.isArray(o) || !("person_count" in o)) return null;
+    const v: unknown = o.person_count;
     if (typeof v === "number") return Number.isFinite(v) ? v : null;
     if (typeof v === "string" && v.trim() !== "") {
       const n = Number(v);
@@ -67,29 +92,29 @@ function personCountFrom(payload: Buffer): number | null {
   }
 }
 
-function applyPerson(s: State, payload: Buffer) {
+function applyPerson(gs: GateState, payload: Buffer) {
   const n = personCountFrom(payload);
   if (n === null) return;
-  s.person = { n, at: Date.now() };
+  gs.person = { n, at: Date.now() };
   // WHY: no status yet -> nothing to show; the count is merged into the first real status.
-  if (!s.last) return;
+  if (!gs.last) return;
   // WHY: receivedAt is deliberately NOT touched. It means "when the STM32 last reported", and isStale()
   // trusts it; a detector message must never make a dead device look fresh.
-  const merged = { ...s.last, personCount: n };
-  s.last = merged;
-  emit(s, { type: "status", status: merged });
+  const merged = { ...gs.last, personCount: n };
+  gs.last = merged;
+  emit(gs, { type: "status", status: merged });
 }
 
 /** A real status carries no person count; add the detector's latest while it is still fresh. */
-function withPerson(s: State, status: GateStatus): GateStatus {
-  if (status.personCount !== null || !s.person) return status;
-  return Date.now() - s.person.at <= PERSON_MAX_AGE_MS ? { ...status, personCount: s.person.n } : status;
+function withPerson(gs: GateState, status: GateStatus): GateStatus {
+  if (status.personCount !== null || !gs.person) return status;
+  return Date.now() - gs.person.at <= PERSON_MAX_AGE_MS ? { ...status, personCount: gs.person.n } : status;
 }
 
-function warnBadPayload(s: State, topic: string) {
+function warnBadPayload(gs: GateState, topic: string) {
   const now = Date.now();
-  if (now - s.lastWarn < WARN_EVERY_MS) return;
-  s.lastWarn = now;
+  if (now - gs.lastWarn < WARN_EVERY_MS) return;
+  gs.lastWarn = now;
   console.warn(`[telemetry] dropped unparseable message on ${topic}`);
 }
 
@@ -108,8 +133,18 @@ function start(s: State) {
   });
   s.client = client;
 
-  const extra = process.env.MQTT_TOPIC_STATUS;
-  const topics = [...new Set([DEFAULT_TOPIC, PERSON_TOPIC, ...(extra && extra !== DEFAULT_TOPIC ? [extra] : [])])];
+  // WHY `stm32/+/status`: every future gate is covered by one wildcard subscription; the legacy
+  // flat topics stay until both cabinets' firmware speaks the canonical per-gate layout.
+  const extra = extraStatusTopic();
+  const topics = [
+    ...new Set([
+      LEGACY_STATUS_TOPIC,
+      LEGACY_PERSON_TOPIC,
+      "stm32/+/status",
+      "stm32/+/person",
+      ...(extra ? [extra] : []),
+    ]),
+  ];
 
   client.on("connect", () => {
     setConn(s, "connected");
@@ -125,7 +160,20 @@ function start(s: State) {
     setConn(s, "disconnected");
   });
   client.on("message", (topic, payload) => {
-    if (topic === PERSON_TOPIC) return applyPerson(s, payload);
+    const personGate = gateFromPersonTopic(topic);
+    if (personGate) {
+      const gs = gateState(s, personGate);
+      if (gs) applyPerson(gs, payload);
+      return;
+    }
+    const gateId = gateFromStatusTopic(topic) ?? (extra && topic === extra ? "gate-1" : null);
+    // An unknown topic (another tenant's device, a typo) is ignored, never parsed.
+    if (!gateId) return;
+    const gs = gateState(s, gateId);
+    if (!gs) {
+      console.warn(`[telemetry] dropped message for unknown gate ${gateId} (gate cap reached)`);
+      return;
+    }
     let status: GateStatus | null = null;
     if (payload.length <= MAX_PAYLOAD) {
       try {
@@ -134,11 +182,11 @@ function start(s: State) {
         status = null;
       }
     }
-    if (!status) return warnBadPayload(s, topic);
-    status = withPerson(s, status);
-    s.last = status;
-    void recordLevel(status);
-    emit(s, { type: "status", status });
+    if (!status) return warnBadPayload(gs, topic);
+    status = withPerson(gs, status);
+    gs.last = status;
+    void recordLevel(gateId, status);
+    emit(gs, { type: "status", status });
   });
 }
 
@@ -149,7 +197,7 @@ export function startTelemetry(): void {
 
 function state(): State {
   if (!g.__wgTelemetry) {
-    const s: State = { client: null, conn: "disconnected", last: null, listeners: new Set(), lastWarn: -Infinity, person: null };
+    const s: State = { client: null, conn: "disconnected", gates: new Map() };
     g.__wgTelemetry = s;
     start(s);
   }
@@ -166,6 +214,7 @@ export function publish(topic: string, payload: string): Promise<boolean> {
   const s = state();
   const client = s.client;
   if (!client || s.conn !== "connected") return Promise.resolve(false);
+  // WHY not Promise.withResolvers: the prod image is node:20.20.2-bookworm-slim (Dockerfile), which has no withResolvers.
   return new Promise((resolve) => {
     // shortcut: a callback arriving after the timeout is ignored (promise already settled), so a
     // slow write may report "failed" for a command that went out; acceptable, commands are idempotent.
@@ -178,17 +227,23 @@ export function publish(topic: string, payload: string): Promise<boolean> {
   });
 }
 
-/** Listener gets the current conn state (and last status, if any) immediately, then live events. */
-export function subscribeStatus(listener: Listener): () => void {
+/** Listener gets the current conn state (and last status, if any) immediately, then live events — for this gate only. */
+export function subscribeStatus(gateId: string, listener: Listener): () => void {
   const s = state();
-  s.listeners.add(listener);
+  const gs = gateState(s, gateId);
+  // Gate cap reached: nothing to attach to; the stream stays connected but silent.
+  if (!gs) {
+    console.warn(`[telemetry] no state for gate ${gateId} (gate cap reached)`);
+    return () => {};
+  }
+  gs.listeners.add(listener);
   try {
     listener({ type: "conn", state: s.conn });
-    if (s.last) listener({ type: "status", status: s.last });
+    if (gs.last) listener({ type: "status", status: gs.last });
   } catch (err) {
     console.error("[telemetry] listener failed:", err instanceof Error ? err.message : "unknown");
   }
   return () => {
-    s.listeners.delete(listener);
+    gs.listeners.delete(listener);
   };
 }

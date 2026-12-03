@@ -38,8 +38,9 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Content-Security-Policy", value: csp },
-          // WHY: no camera/mic/geolocation/payment/USB features are used; deny them explicitly.
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+          // WHY: deny everything unused; geolocation narrowed to (self) — the admin gate form's
+          // "use current location" picker, same-origin only, browser still asks the user first.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },

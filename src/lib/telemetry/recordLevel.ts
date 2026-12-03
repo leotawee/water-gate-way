@@ -5,6 +5,15 @@ import { db } from "@/lib/db";
 export const DEFAULT_SAMPLE_SEC = 300;
 const MAX_SAMPLE_SEC = 86_400;
 
+/**
+ * The `water_levels.device_id` value for a gate. WHY: gate-1's history was recorded as
+ * "stm32-radar" before multi-gate existed — keeping that id preserves the chart history;
+ * every new gate uses its own gate id.
+ */
+export function deviceIdFor(gateId: string): string {
+  return gateId === "gate-1" ? "stm32-radar" : gateId;
+}
+
 /** WATER_LEVEL_SAMPLE_SEC -> milliseconds. Missing, non-numeric or < 1 -> default; capped at 86400 s. */
 export function sampleMs(raw: string | undefined): number {
   const n = Number(raw);
@@ -34,15 +43,25 @@ export function createLevelRecorder(
   };
 }
 
-const realInsert = (liquid: number, at: Date) =>
-  db.query("insert into water_levels (device_id, water_height, measured_at) values ($1, $2, $3)", [
-    "stm32-radar",
-    liquid,
-    at,
-  ]);
+// WHY: one recorder per gate — each keeps its own sampling window, so a fast-reporting gate
+// cannot starve a slower one. Lazily created; the map lives for the process lifetime.
+const recorders = new Map<string, (status: GateStatus) => Promise<void>>();
 
 // WHY TELEMETRY_RECORD=0: the deploy candidate shares the live DB; it must not write duplicate samples.
-export const recordLevel: (status: GateStatus) => Promise<void> =
+export const recordLevel: (gateId: string, status: GateStatus) => Promise<void> =
   process.env.TELEMETRY_RECORD === "0"
     ? async () => {}
-    : createLevelRecorder(realInsert, sampleMs(process.env.WATER_LEVEL_SAMPLE_SEC));
+    : (gateId, status) => {
+        let rec = recorders.get(gateId);
+        if (!rec) {
+          const insert = (liquid: number, at: Date) =>
+            db.query("insert into water_levels (device_id, water_height, measured_at) values ($1, $2, $3)", [
+              deviceIdFor(gateId),
+              liquid,
+              at,
+            ]);
+          rec = createLevelRecorder(insert, sampleMs(process.env.WATER_LEVEL_SAMPLE_SEC));
+          recorders.set(gateId, rec);
+        }
+        return rec(status);
+      };

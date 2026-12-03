@@ -157,7 +157,7 @@ const TILE =
 
 function LiveDashboard({ gate, role }: Props) {
   const now = useNow();
-  const { status, conn } = useGateStatus();
+  const { status, conn } = useGateStatus(gate.id);
   const stale = now === null || isStale(status, conn, now);
   const live = !stale;
   const received = formatReceived(status?.receivedAt ?? null);
@@ -182,7 +182,7 @@ function LiveDashboard({ gate, role }: Props) {
         </p>
 
         {/* Cameras stay as the customer drafted them: three dark tiles across the top. */}
-        <CameraGrid />
+        <CameraGrid gateId={gate.id} />
 
         {/* WHY: the AI count leads the readings (a person near the gate is the alert), electric takes the tall left
             tile, floats and wire-break share the row under it. DOM order = phone order: AI, electric, floats, wire. */}
@@ -225,7 +225,7 @@ function LiveDashboard({ gate, role }: Props) {
                   live={live}
                   receivedAt={status?.receivedAt ?? null}
                 />
-                <WaterLevelChart />
+                <WaterLevelChart gateId={gate.id} />
               </div>
             </section>
           </div>
@@ -233,6 +233,7 @@ function LiveDashboard({ gate, role }: Props) {
           {/* Viewer gets the same panel read-only: state is job #1 for every role. */}
           <aside className="min-w-0">
             <ControlPanel
+              gateId={gate.id}
               devices={status?.devices ?? null}
               personCount={status?.personCount ?? null}
               mode={status?.mode ?? null}
@@ -283,9 +284,12 @@ function NoDevice({ gate, role }: { gate: Gate; role: SessionUser["role"] }) {
 }
 
 export default function DashboardClient({ gate, role }: Props) {
-  // WHY: gates without hardware never open the telemetry stream or camera sessions.
+  // WHY gate.hasDevice: gates without hardware never open the telemetry stream or camera sessions.
+  // WHY key={gate.id}: a client-side ?gate= navigation must remount every hook (SSE, chart poll)
+  // and clear ControlPanel's pending notes — otherwise gate-1's stream and notes leak into
+  // gate-2's screen.
   return gate.hasDevice ? (
-    <LiveDashboard gate={gate} role={role} />
+    <LiveDashboard key={gate.id} gate={gate} role={role} />
   ) : (
     <NoDevice gate={gate} role={role} />
   );
