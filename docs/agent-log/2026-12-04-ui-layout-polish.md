@@ -70,3 +70,12 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Result:** tsc + eslint clean, 496 tests (viewer -> notFound, operator/admin allowed); browser: operator sees list at 390px, viewer gets 404 with no data and no nav link. Selects only name, role, phone, LINE (no email, no disabled users).
 - **Known gap:** the route's <title> still reads "ติดต่อเจ้าหน้าที่" on the viewer's 404 (metadata resolves before the guard); minor existence hint.
 - **Lesson:** replacing a boolean prop with the role keeps one source of truth for what each nav link needs.
+
+## [19:05] Google sign-in (ADR-001), register closed
+
+- **Action:** migration 006 (google_sub), lib/auth/google.ts (PKCE flow + claim checks + linkGoogleIdentity), /api/auth/google[/callback], login page button + forgot line, register closed (action refuses, page 404s, files kept), proxy public list, rateLimit googleByIp, env example, tests.
+- **Why:** Leo asked for Google login; approved ADR order, option "ข" (clear password+sessions+remember on first link) and closing self sign-up (reversing commit 2bbcc95).
+- **Result:** tsc/eslint clean, 494 tests; browser: /register unreachable (proxy -> login), /api/auth/google without config bounces to /login?google=0, button hidden without env.
+- **Dead ends:** my first UPDATE used RETURNING u.google_sub (post-update value) so "first link" could never fire — fixed to return target.google_sub; email branch lacked a google_sub-is-null guard (relink/takeover risk) — fixed; pg transaction wraps update+wipes. A heredoc python edit crashed mid-file leaving the callback half-edited; rewrote from a full read instead of patching on.
+- **Lesson:** RETURNING sees new values; old values must come from the FROM subquery.
+- **Not verified:** a real Google sign-in (needs GOOGLE_* env + OAuth client on prod/local).
