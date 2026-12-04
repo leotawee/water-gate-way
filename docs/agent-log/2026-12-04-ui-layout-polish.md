@@ -115,3 +115,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** Leo flagged prod /login as unstyled — dead gap under password, cramped footer text, left/center alignment mix.
 - **Result:** tsc/eslint clean, 505 tests; verified desktop + 390px in browser, no overflow.
 - **Lesson:** the reserved-height trick that fixes one jump creates dead space elsewhere; make it a prop when contexts differ.
+
+## [22:10] Caps Lock warning survives the dropped reserved line
+
+- **Action:** PasswordField renders the status line when reserveStatus is off but Caps Lock is actually on.
+- **Why:** advisor — login is where Caps Lock bites and rate limits punish typos; killing the warning entirely was wrong.
+- **Result:** tsc/eslint clean, 505 tests; prod-state row (remember + forgot) verified at 1568 and 390 with a dummy RESEND key.
+- **Lesson:** dropping reserved space is fine as long as the content that justified it still shows when needed.
