@@ -122,3 +122,36 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** advisor — login is where Caps Lock bites and rate limits punish typos; killing the warning entirely was wrong.
 - **Result:** tsc/eslint clean, 505 tests; prod-state row (remember + forgot) verified at 1568 and 390 with a dummy RESEND key.
 - **Lesson:** dropping reserved space is fine as long as the content that justified it still shows when needed.
+
+## [23:15] Profile button in the navbar + responsive header
+
+- **Action:** AppHeader gains a โปรไฟล์ NavItem (all roles, /profile); nav labels collapse to icon-only under sm (aria-label keeps the name); logout icon-only on phones; profile page marks active="profile".
+- **Why:** Leo asked why there was no user button; adding the 5th full-text nav item overflowed phones (438px > 390px).
+- **Result:** tsc/eslint clean, 505 tests; 390px fits exactly (390/390), desktop keeps full labels; profile nav verified in browser (local login as test user).
+- **Lesson:** every nav addition on a no-collapse header costs phone width — decide the icon-only breakpoint when adding items, not after.
+
+## [23:30] Thai copy audit across the site
+
+- **Action:** reverted nav label to โปรไฟล์; removed 9 rendered em dashes (login error, map pin aria, gate empty state, caps help, command-limit, AI watch pill, filter empty states); audit of all 136 unique Thai UI strings.
+- **Why:** Leo asked for a full copy audit (humanizer lens: no stock phrases, consistent terms, no rule-shaped punctuation).
+- **Result:** copy is consistent (role terms single-sourced in shared.ts, no debug/TODO leftovers); flagged "ผู้ชม" as a wording Leo should decide on.
+- **Lesson:** most copy debt shows up as punctuation-by-rule; grep the rendered strings, not the comments.
+
+## [23:35] Role label: viewer = ผู้ใช้
+
+- **Action:** renamed in both ROLE_THAI maps (shared.ts + admin/page.tsx — the audit initially found one and missed the duplicate; second grep caught it).
+- **Why:** Leo chose ผู้ใช้ over ผู้ชม (spectator reading felt wrong for an ops tool).
+- **Result:** zero "ผู้ชม" left; tsc/eslint clean, 505 tests.
+- **Lesson:** when a term is duplicated in two local maps, the audit must grep the whole repo after fixing, not trust one file.
+
+## [23:40] Viewer label reverted to ผู้ชม
+
+- **Action:** both ROLE_THAI maps back to viewer: "ผู้ชม" (my ผู้ใช้ suggestion rejected by owner).
+- **Result:** tsc clean; grep confirms 2 occurrences as intended.
+- **Lesson:** the existing term was the owner's deliberate choice; audit flags should ask before renaming established vocabulary.
+
+## [00:00] Gate guide explains migration 005 for teammates
+
+- **Action:** docs/add-more-gates.html gains a section explaining what migration 005 is and that it is already applied on the droplet; 005 file header now carries the exact run commands (local + droplet); refreshed ~/Downloads copy.
+- **Why:** Leo flagged "ไม่ต้องรัน migration ซ้ำ 005 จบแล้ว" as jargon teammates cannot act on.
+- **Lesson:** a guide for teammates must define its own jargon or point to the exact command, not reference a file comment that does not exist.

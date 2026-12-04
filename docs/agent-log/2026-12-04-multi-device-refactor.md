@@ -126,3 +126,10 @@ legacy aliases (`stm32/status/all`, `stm32/cmd`, `water/gate/person`), one MQTT 
   rows deleted (verified 0 gates, 1 user); dev server stopped; throwaway pems removed. mkcert
   root CA stays in keychain (Leo approved) for future local https dev.
 - AGENTS.md: next dev regenerated its own agent-rules block again (uncommitted, upstream tool).
+
+## [00:05] Applied migration 005 on production (Leo approved)
+
+- **Action:** ran 005_multi_device.sql on droplet (watergate-postgres, search_path=wgw,public, ON_ERROR_STOP): ALTER TABLE control_audit ADD gate_id default 'gate-1', COMMENT, index. 430 existing rows defaulted to gate-1.
+- **Why:** deployed app writes gate_id on every command; without the column every control send failed.
+- **Result:** column + index verified in wgw schema. Remaining ops: mosquitto ACL grants, gate-2 Pi topics/streams.
+- **Lesson:** ship migrations before the code that writes new columns — the CI gate cannot catch DB drift.

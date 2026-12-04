@@ -35,7 +35,7 @@ type Key = DeviceKey | "mode";
 function errorText(res: Response): string {
   if (res.status === 429) {
     const wait = res.headers.get("Retry-After");
-    return `ส่งคำสั่งบ่อยเกินไป${wait ? ` — รอ ${wait} วินาทีแล้วลองใหม่` : " — รอสักครู่แล้วลองใหม่"}`;
+    return `ส่งคำสั่งบ่อยเกินไป${wait ? ` รอ ${wait} วินาทีแล้วลองใหม่` : " รอสักครู่แล้วลองใหม่"}`;
   }
   if (res.status === 502) return "อุปกรณ์ไม่พร้อมใช้งาน";
   if (res.status === 403) return "ไม่ได้รับอนุญาต";

@@ -57,7 +57,7 @@ export default function UserConfigDialog({ user, isSelf }: { user: ConfigUser; i
           <section className="grid gap-3">
             <h3 className="text-base font-bold text-fg">บทบาท</h3>
             {isSelf ? (
-              <p className="text-sm text-muted">บทบาทของตัวเองเปลี่ยนไม่ได้ — กันผู้ดูแลล็กตัวเองออกจากระบบ</p>
+              <p className="text-sm text-muted">บทบาทของตัวเองเปลี่ยนไม่ได้ กันผู้ดูแลล็กตัวเองออกจากระบบ</p>
             ) : (
               <ActionForm action={setUserRole} className="flex items-end gap-2" onSuccess={close}>
                 <input type="hidden" name="id" value={user.id} />

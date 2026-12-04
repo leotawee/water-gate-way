@@ -93,7 +93,7 @@ export default async function AdminLogsPage({ searchParams }: Props) {
   };
 
   const scopeLine = inverted
-    ? "ช่วงเวลากลับด้าน — ตั้ง “จาก” ก่อน “ถึง” เพื่อให้ตรงกับรายการ"
+    ? "ช่วงเวลากลับด้าน ตั้ง “จาก” ก่อน “ถึง” เพื่อให้ตรงกับรายการ"
     : `${logs.length} รายการล่าสุดที่ตรงตัวกรอง${kind ? ` · ${kind}` : ""}${q ? ` · "${q}"` : ""}${from || to ? ` · ${from || "00:00"}–${to || "23:59"} น.` : ""}`;
 
   return (
@@ -182,7 +182,7 @@ export default async function AdminLogsPage({ searchParams }: Props) {
                 <TableCell colSpan={5} className="px-5 py-6 text-center text-sm text-muted">
                   {filtered ? (
                     <>
-                      ไม่มีรายการที่ตรงกับตัวกรอง —{" "}
+                      ไม่มีรายการที่ตรงกับตัวกรอง{" "}
                       <Link href="/admin/logs" className="font-bold text-accent underline underline-offset-2">
                         ล้างตัวกรองทั้งหมด
                       </Link>

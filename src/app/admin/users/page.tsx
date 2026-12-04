@@ -215,7 +215,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
           <p className="px-5 py-6 text-center text-sm text-muted">
             {filtered ? (
               <>
-                ไม่มีบัญชีที่ตรงกับตัวกรอง —{" "}
+                ไม่มีบัญชีที่ตรงกับตัวกรอง{" "}
                 <Link href="/admin/users" className="font-bold text-accent underline underline-offset-2">
                   ล้างตัวกรองทั้งหมด
                 </Link>
