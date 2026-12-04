@@ -143,3 +143,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** Leo chose ผู้ใช้ over ผู้ชม (spectator reading felt wrong for an ops tool).
 - **Result:** zero "ผู้ชม" left; tsc/eslint clean, 505 tests.
 - **Lesson:** when a term is duplicated in two local maps, the audit must grep the whole repo after fixing, not trust one file.
+
+## [23:40] Viewer label reverted to ผู้ชม
+
+- **Action:** both ROLE_THAI maps back to viewer: "ผู้ชม" (my ผู้ใช้ suggestion rejected by owner).
+- **Result:** tsc clean; grep confirms 2 occurrences as intended.
+- **Lesson:** the existing term was the owner's deliberate choice; audit flags should ask before renaming established vocabulary.

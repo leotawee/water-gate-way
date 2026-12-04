@@ -1,7 +1,7 @@
 /** Constants and helpers shared by the admin pages (plain module — safe to import from server or client). */
 
 export const ROLES = ["viewer", "operator", "admin"] as const;
-export const ROLE_THAI: Record<string, string> = { viewer: "ผู้ใช้", operator: "ผู้ควบคุม", admin: "ผู้ดูแลระบบ" };
+export const ROLE_THAI: Record<string, string> = { viewer: "ผู้ชม", operator: "ผู้ควบคุม", admin: "ผู้ดูแลระบบ" };
 
 type SearchParamsValue = string | string[] | undefined;
 
