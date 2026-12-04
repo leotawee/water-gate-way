@@ -10,6 +10,7 @@ const MESSAGES = {
   invalid: "ลิงก์นี้ไม่ถูกต้องหรือหมดอายุแล้ว ขอลิงก์ใหม่ได้ที่หน้า “ลืมรหัสผ่าน”",
   rate_limited: "พยายามบ่อยเกินไป ลองอีกครั้งภายหลัง",
   mismatch: "รหัสผ่านสองช่องไม่ตรงกัน",
+  password: "รหัสผ่านต้องมี 8–1024 ตัวอักษร",
 } as const;
 
 export default function ResetForm({ token }: { token: string }) {
@@ -21,7 +22,6 @@ export default function ResetForm({ token }: { token: string }) {
       <input type="hidden" name="token" value={token} />
       <PasswordField id="new-password" name="password" label="รหัสผ่านใหม่" autoComplete="new-password" required />
       <PasswordField id="confirm-password" name="confirm" label="ยืนยันรหัสผ่านใหม่" autoComplete="new-password" required />
-      <p className="text-xs text-muted">อย่างน้อย 8 ตัวอักษร</p>
       {error && (
         <p role="alert" className="flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
           <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />

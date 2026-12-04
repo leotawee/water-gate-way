@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -13,13 +14,16 @@ export type ForgotState = { error: "rate_limited"; retryAfterSec: number } | und
 const EMAIL_MAX = 254;
 
 /**
- * ADR-002: identical outcome for existing and unknown emails (no enumeration), identical even
- * when the mail service is unconfigured. The link base is APP_PUBLIC_URL — never request headers.
+ * ADR-002: identical outcome for existing and unknown emails (no enumeration). WHY after(): the
+ * token insert + mail run after the response, so every non-rate-limited request does exactly one
+ * SELECT and redirects the same way — a DB or mail failure cannot become an error page, which
+ * would otherwise reveal that an email has an account.
+ * The link base is APP_PUBLIC_URL — never request headers.
  */
 export async function requestReset(_prev: ForgotState, form: FormData): Promise<ForgotState> {
   const raw = form.get("email");
   const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  // WHY still rate-limit before validation: garbage floods cost the same lookup as real requests.
+  // WHY rate-limit before validation: garbage floods cost the same lookup as real requests.
   const ip = clientIp(await headers()) ?? "unknown";
   const byIp = forgotByIp.hit(ip);
   if (!byIp.ok) return { error: "rate_limited", retryAfterSec: byIp.retryAfterSec };
@@ -34,17 +38,19 @@ export async function requestReset(_prev: ForgotState, form: FormData): Promise<
   }
 
   if (userId) {
-    const token = await createResetToken(userId);
-    // WHY its own try: a mail failure must not turn into a 500 or a different response.
-    try {
-      await sendMail({
-        to: email,
-        subject: "รีเซ็ตรหัสผ่าน Water Gate Way",
-        text: `ลิงก์ตั้งรหัสผ่านใหม่ (หมดอายุใน 30 นาที ใช้ได้ครั้งเดียว):\n${appPublicUrl()}/reset-password?token=${token}\n\nถ้าคุณไม่ได้ขอ ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้`,
-      });
-    } catch (err) {
-      console.error("[auth/requestReset] mail failed:", (err as Error).message);
-    }
+    // WHY its own try inside after(): a mail/DB failure is logged, never surfaced, never timed.
+    after(async () => {
+      try {
+        const token = await createResetToken(userId);
+        await sendMail({
+          to: email,
+          subject: "รีเซ็ตรหัสผ่าน Water Gate Way",
+          text: `ลิงก์ตั้งรหัสผ่านใหม่ (หมดอายุใน 30 นาที ใช้ได้ครั้งเดียว):\n${appPublicUrl()}/reset-password?token=${token}\n\nถ้าคุณไม่ได้ขอ ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้`,
+        });
+      } catch (err) {
+        console.error("[auth/requestReset] failed:", (err as Error).message);
+      }
+    });
   }
 
   // WHY redirect() outside try: it throws by design; the same destination for every non-rate-limited path.

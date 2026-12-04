@@ -87,3 +87,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Result:** tsc/eslint clean, 502 tests; browser: forgot page answers identically with/without account (mail suppressed without RESEND_API_KEY), fake token -> one generic error, /reset-password without token handled, Google button still hidden. Local DB got migration 007 applied (needed it to run).
 - **Dead ends:** my first browser click on the submit button never submitted (headless quirk) — requestSubmit() proved the flow correct; two test-type/mock iterations (hoisted array typing, next/headers + rollback mocks).
 - **Lesson:** email-based flows must take the link origin from env (APP_PUBLIC_URL) — a Host header must never aim the emailed link at an attacker domain.
+
+## [20:40] Review fixes: after() reset, consume ordering, e2e proof
+
+- **Action:** requestReset now runs token insert + mail inside after() (one SELECT on every path — no timing/500 enumeration oracle); consumeResetToken flips the UPDATE so the token row is the target (concurrent double-spend impossible), refuses disabled accounts, kills sibling links; short-password gets its own "password" error; 4 new tests; full e2e on real Postgres + browser.
+- **Why:** advisor findings — RETURNING-style timing leak, READ COMMITTED double-spend, wrong error message on short password, fake-token-only browser test.
+- **Result:** 505 tests; e2e: seeded token -> reset -> /login?reset=1 -> login with new password OK -> same link refused. Cleanup done.
+- **Lesson:** RETURNING on the *target* row locks it; when the guard lives in a JOINed table, make the guarded row the UPDATE target.

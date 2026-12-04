@@ -8,7 +8,7 @@ import { consumeResetToken } from "@/lib/auth/passwordReset";
 import { forgotByIp } from "@/lib/auth/rateLimit";
 import { clientIp } from "@/lib/http/clientIp";
 
-export type ResetState = { error: "invalid" | "rate_limited" | "mismatch" } | undefined;
+export type ResetState = { error: "invalid" | "rate_limited" | "mismatch" | "password" } | undefined;
 
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 1024;
@@ -25,9 +25,10 @@ export async function resetPassword(_prev: ResetState, form: FormData): Promise<
   const token = form.get("token");
   const password = form.get("password");
   const confirm = form.get("confirm");
-  if (typeof token !== "string" || !token || typeof password !== "string" || password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
-    return { error: "invalid" };
-  }
+  if (typeof token !== "string" || !token || typeof password !== "string") return { error: "invalid" };
+  // WHY its own error: a user with a valid link who typed a short password must not read
+  // "link invalid" and request a new one for nothing. Length reveals nothing about the token.
+  if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) return { error: "password" };
   if (password !== confirm) return { error: "mismatch" };
 
   let userId: string | null = null;
