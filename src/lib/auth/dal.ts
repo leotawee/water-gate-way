@@ -51,13 +51,13 @@ export async function requirePageUser(next: string): Promise<SessionUser> {
 }
 
 /**
- * For admin pages: unauthenticated -> redirect (login or restore); logged in but not admin -> notFound().
- * WHY: a 404 for non-admins does not reveal that /admin exists.
+ * For role-gated pages: unauthenticated -> redirect (login or restore); logged in below `minRole` -> notFound().
+ * WHY: a 404 does not reveal that the page exists to a role that cannot use it.
  */
-export async function requireAdminPage(next: string): Promise<SessionUser> {
+async function requireRolePage(minRole: Role, next: string): Promise<SessionUser> {
   let user: SessionUser | null = null;
   try {
-    user = await requireUser("admin");
+    user = await requireUser(minRole);
   } catch (e) {
     if (!(e instanceof AuthError)) throw e;
     if (e.code === "forbidden") notFound();
@@ -66,6 +66,9 @@ export async function requireAdminPage(next: string): Promise<SessionUser> {
   if (!user) redirect(await unauthRedirect(next));
   return user;
 }
+
+export const requireAdminPage = (next: string) => requireRolePage("admin", next);
+export const requireOperatorPage = (next: string) => requireRolePage("operator", next);
 
 export function authErrorResponse(e: unknown): NextResponse | null {
   if (!(e instanceof AuthError)) return null;

@@ -75,7 +75,7 @@ vi.mock("@/lib/auth/password", () => ({
 import { redirect } from "next/navigation";
 import { verifyPassword, hashPassword } from "@/lib/auth/password";
 import { createSession } from "./session";
-import { requireUser, requirePageUser, requireAdminPage, getUser, AuthError, authErrorResponse } from "./dal";
+import { requireUser, requirePageUser, requireAdminPage, requireOperatorPage, getUser, AuthError, authErrorResponse } from "./dal";
 import { signIn, signOut } from "@/app/login/actions";
 
 const form = (o: Record<string, string>) => {
@@ -88,6 +88,7 @@ let ipSeq = 0;
 beforeEach(() => {
   h.users = [
     { id: "u-viewer", email: "viewer@x.co", password_hash: "GOOD_HASH", role: "viewer", disabled: false },
+    { id: "u-operator", email: "operator@x.co", password_hash: "GOOD_HASH", role: "operator", disabled: false },
     { id: "u-admin", email: "admin@x.co", password_hash: "GOOD_HASH", role: "admin", disabled: false },
     { id: "u-off", email: "off@x.co", password_hash: "GOOD_HASH", role: "admin", disabled: true },
     { id: "u-scrypt", email: "modern@x.co", password_hash: "scrypt$GOOD", role: "viewer", disabled: false },
@@ -119,6 +120,20 @@ describe("requirePageUser", () => {
     await loginAs("u-viewer");
     await expect(requirePageUser("/")).resolves.toMatchObject({ id: "u-viewer", role: "viewer" });
     expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("requireOperatorPage", () => {
+  it("logged-in viewer -> notFound, not a redirect", async () => {
+    await loginAs("u-viewer");
+    await expect(requireOperatorPage("/contacts")).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(redirect).not.toHaveBeenCalled();
+  });
+  it("operator and admin -> returned", async () => {
+    await loginAs("u-operator");
+    await expect(requireOperatorPage("/contacts")).resolves.toMatchObject({ role: "operator" });
+    await loginAs("u-admin");
+    await expect(requireOperatorPage("/contacts")).resolves.toMatchObject({ role: "admin" });
   });
 });
 

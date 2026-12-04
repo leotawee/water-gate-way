@@ -15,7 +15,7 @@ export default async function HomePage() {
   const withDevice = gates.filter((g) => g.hasDevice).length;
   return (
     <main id="main" className="flex min-h-dvh w-full flex-col bg-bg lg:h-dvh lg:overflow-hidden">
-      <AppHeader active="map" isAdmin={user.role === "admin"} />
+      <AppHeader active="map" role={user.role} />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Mobile: map first (50dvh, so the list below is reachable) then the list, page scrolls;
             desktop: 360px list left, map fills the rest. */}

@@ -20,7 +20,7 @@ export default function AdminShell({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <AppHeader active="admin" isAdmin />
+      <AppHeader active="admin" role="admin" />
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-12 sm:px-6">
         <AdminNav />
         <div className="mt-6 mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
