@@ -20,6 +20,9 @@ type PasswordFieldProps = {
   invalid?: boolean;
   describedBy?: string;
   hint?: React.ReactNode;
+  /** WHY default true: forms that rely on the reserved line need no change. When false the line still
+   *  appears while Caps Lock is on — the warning must survive even where the reserved gap is dropped. */
+  reserveStatus?: boolean;
 };
 
 export default function PasswordField({
@@ -33,6 +36,7 @@ export default function PasswordField({
   invalid,
   describedBy,
   hint,
+  reserveStatus = true,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const [caps, setCaps] = useState(false);
@@ -77,9 +81,10 @@ export default function PasswordField({
         </button>
       </div>
       {hint}
-      {/* Reserved status line (cf. DeviceSwitch StatusLine): always one fixed height so toggling
+      {/* Reserved status line (cf. DeviceSwitch StatusLine): one fixed height so toggling
           Caps Lock never shoves the layout. WHY no fade: per-keystroke feedback — the text appearing
           in place reads faster than a 180 ms fade. */}
+      {(reserveStatus || caps) && (
       <p role="status" className="mt-1.5 flex min-h-5 items-center gap-2 text-sm font-bold text-warn">
         {caps && (
           <>
@@ -88,6 +93,7 @@ export default function PasswordField({
           </>
         )}
       </p>
+      )}
     </>
   );
 }

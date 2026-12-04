@@ -31,7 +31,7 @@ export default async function ForgotPasswordPage({
         ) : (
           <>
             <p className="mt-2 text-sm text-muted">ใส่อีเมลของบัญชี เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้</p>
-            <div className="mt-6 rounded-lg border border-border bg-surface p-6">
+            <div className="mt-6 rounded-2xl border border-border bg-surface p-7 shadow-sm">
               <ForgotForm />
             </div>
             <p className="mt-4 text-sm text-muted">

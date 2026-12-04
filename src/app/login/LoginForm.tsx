@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { signIn } from "./actions";
 import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
@@ -14,14 +15,14 @@ const MESSAGES = {
   rate_limited: "พยายามบ่อยเกินไป ลองอีกครั้งภายหลัง",
 } as const;
 
-export default function LoginForm({ next }: { next: string }) {
+export default function LoginForm({ next, showForgot }: { next: string; showForgot?: boolean }) {
   const [state, action, pending] = useActionState(signIn, undefined);
   const error = state?.error ? MESSAGES[state.error] : null;
   // WHY: controlled, so React's form reset after the action keeps the email (as in RegisterForm); only the password clears.
   const [email, setEmail] = useState("");
 
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       <div className="space-y-1.5">
         <Label htmlFor="email">
@@ -48,11 +49,19 @@ export default function LoginForm({ next }: { next: string }) {
           label="รหัสผ่าน"
           autoComplete="current-password"
           required
+          reserveStatus={false}
         />
       </div>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg">
-        <input type="checkbox" name="remember" id="remember" className="size-4 accent-fg" /> จดจำฉันไว้ในอุปกรณ์นี้ 30 วัน
-      </label>
+      <div className="flex items-center justify-between gap-3">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-fg">
+          <input type="checkbox" name="remember" id="remember" className="size-4 accent-fg" /> จดจำฉันไว้ในอุปกรณ์นี้ 30 วัน
+        </label>
+        {showForgot && (
+          <Link href="/forgot-password" className="min-h-11 inline-flex items-center text-sm font-bold text-accent underline underline-offset-2 hover:no-underline">
+            ลืมรหัสผ่าน?
+          </Link>
+        )}
+      </div>
       {/* WHY inline, not a modal: the error belongs to the fields it describes, and focus must
           stay in the form — a programmatic dialog sent keyboard users back to document.body. */}
       {error && (
