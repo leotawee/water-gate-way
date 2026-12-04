@@ -46,3 +46,11 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - Changed: lucide -> Solar icons; LINESeed -> Google Sans; Leaflet -> MapLibre + OpenFreeMap (Thailand-clamped); CSP; worker copy script; eslint/docker ignores.
 - Not browser-verified: tap-to-place, draggable pin, popup button, pin-click navigation.
 - Dead ends: popup CSS selector scoped the wrong way; maplibre worker URL unset in picker; CSP connect-src blocked tiles.
+
+## [16:40] Gate dialog, picker pin, dashboard chrome
+
+- **Action:** edited GateLocationMap, GateLocationPicker, GateFields, GateConfigDialog, CreateGateDialog, ActionForm, DashboardClient, loading.tsx.
+- **Why:** picker pin gated on map `load` never rendered; dialog taller than viewport; navy dashboard header differed from AppHeader.
+- **Result:** tsc + eslint clean, 494 tests pass; verified in browser desktop + 390px (pin shown, tap moves pin, no overflow, no-device card centered).
+- **Lesson:** forms cannot nest; a footer button outside its form targets it with the `form` attribute.
+- **Dead ends:** two subagents spawned on glm-5.3-flash instead of the requested haiku 5.5 (no way to pin a model) were killed before any edit; scripts/create-user.ts could not read the password from stdin in this sandbox, so a throwaway hash was set via psql instead (user and dependent rows deleted afterwards); Atlas advisor consult failed on a broken sandbox hook.

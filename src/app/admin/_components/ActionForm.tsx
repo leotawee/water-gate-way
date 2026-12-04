@@ -32,6 +32,7 @@ const TONE: Record<Tone, { Icon: typeof DangerCircleIcon; chip: string }> = {
  *  `onSuccess` fires once per submit that ended without an error — e.g. to close a dialog around the form.
  *  `resetOnSuccess` clears the fields after a successful submit (create-forms that stay mounted). */
 export default function ActionForm({
+  id,
   action,
   className,
   children,
@@ -40,6 +41,8 @@ export default function ActionForm({
   onSuccess,
   resetOnSuccess,
 }: {
+  /** Lets a submit button outside the form (a dialog footer) target it via its `form` attribute. */
+  id?: string;
   action: Action;
   className?: string;
   children: ReactNode;
@@ -85,6 +88,7 @@ export default function ActionForm({
   return (
     <>
       <form
+        id={id}
         ref={formRef}
         action={formAction}
         className={className}

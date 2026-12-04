@@ -7,11 +7,12 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 const THAILAND_BOUNDS: [number, number, number, number] = [97.3, 5.5, 105.8, 20.6];
 const STYLE_URL = "/map/style.json";
+const PIN_COLOR = "#3860b0";
 
 export type PickerPos = { lat: number; lng: number } | null;
 type PickerCenter = { lat: number; lng: number };
 
-/** The leaflet-free half of GateLocationPicker: one draggable pin, tap anywhere to move it.
+/** The map half of GateLocationPicker: one draggable pin, tap anywhere to move it.
  *  Same OpenMapTiles style and Thailand clamp as the public map. */
 export default function GateLocationMap({
   center,
@@ -54,9 +55,11 @@ export default function GateLocationMap({
 
     // WHY resize after mount + one animation window: the picker mounts inside a Radix dialog
     // whose open animation is still measuring — without it tiles render grey and click→lngLat
-    // lands offset.
+    // lands offset. ResizeObserver also covers the dialog's two-column reflow.
     const raf = requestAnimationFrame(() => map.resize());
     const timer = setTimeout(() => map.resize(), 300);
+    const ro = new ResizeObserver(() => map.resize());
+    ro.observe(containerRef.current);
     map.once("load", () => {
       readyRef.current = true;
       map.resize();
@@ -65,7 +68,9 @@ export default function GateLocationMap({
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(timer);
+      ro.disconnect();
       pinRef.current?.remove();
+      pinRef.current = null;
       map.remove();
       mapRef.current = null;
       readyRef.current = false;
@@ -74,33 +79,32 @@ export default function GateLocationMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Tap-to-pick needs the pin element only after a pick; create lazily and keep it draggable.
+  // WHY no load gate: a Marker can be added before the style loads. Gating it on `load` left the
+  // gate's saved pin missing when the dialog opened with coordinates (the effect ran once, early).
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !readyRef.current) return;
+    if (!map) return;
     if (!marker) {
       pinRef.current?.remove();
       pinRef.current = null;
       return;
     }
-    const attach = () => {
-      if (!pinRef.current) {
-        pinRef.current = new maplibregl.Marker({ draggable: true, anchor: "bottom" })
-          .setLngLat([marker.lng, marker.lat])
-          .addTo(map);
-        pinRef.current.on("dragend", () => {
-          const ll = pinRef.current?.getLngLat();
-          if (ll) onPickRef.current(ll.lat, ll.lng);
-        });
-        return;
-      }
-      pinRef.current.setLngLat([marker.lng, marker.lat]);
-    };
-    if (readyRef.current) attach();
-    else map.once("load", attach);
+    if (!pinRef.current) {
+      const pin = new maplibregl.Marker({ draggable: true, anchor: "bottom", color: PIN_COLOR })
+        .setLngLat([marker.lng, marker.lat])
+        .addTo(map);
+      pin.on("dragend", () => {
+        const ll = pin.getLngLat();
+        onPickRef.current(ll.lat, ll.lng);
+      });
+      pinRef.current = pin;
+      return;
+    }
+    pinRef.current.setLngLat([marker.lng, marker.lat]);
   }, [marker]);
 
-  // WHY: a GPS fix pans the view and steps the zoom in once, pin staying centre.
+  // WHY: a GPS fix pans the view and steps the zoom in once, pin staying centre. Skipped until the
+  // first load so the initial center (already set on the map) is not animated.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
