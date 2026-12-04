@@ -79,3 +79,11 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Dead ends:** my first UPDATE used RETURNING u.google_sub (post-update value) so "first link" could never fire — fixed to return target.google_sub; email branch lacked a google_sub-is-null guard (relink/takeover risk) — fixed; pg transaction wraps update+wipes. A heredoc python edit crashed mid-file leaving the callback half-edited; rewrote from a full read instead of patching on.
 - **Lesson:** RETURNING sees new values; old values must come from the FROM subquery.
 - **Not verified:** a real Google sign-in (needs GOOGLE_* env + OAuth client on prod/local).
+
+## [20:10] Password reset by email (ADR-002)
+
+- **Action:** migration 007 (password_resets), lib/mail.ts (Resend plain fetch), lib/auth/passwordReset.ts (transactional single-use consume), /forgot-password + /reset-password pages/actions, login link + reset=1 notice, proxy public paths, forgot limiters, .env.example, tests (8).
+- **Why:** Leo dropped Google login (ADR-001 stays dormant, no env set) and asked for emailed password reset.
+- **Result:** tsc/eslint clean, 502 tests; browser: forgot page answers identically with/without account (mail suppressed without RESEND_API_KEY), fake token -> one generic error, /reset-password without token handled, Google button still hidden. Local DB got migration 007 applied (needed it to run).
+- **Dead ends:** my first browser click on the submit button never submitted (headless quirk) — requestSubmit() proved the flow correct; two test-type/mock iterations (hoisted array typing, next/headers + rollback mocks).
+- **Lesson:** email-based flows must take the link origin from env (APP_PUBLIC_URL) — a Host header must never aim the emailed link at an attacker domain.

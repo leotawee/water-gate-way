@@ -5,13 +5,15 @@ const SESSION_COOKIE = "wg_session";
 // WHY: same value as REMEMBER_COOKIE in lib/auth/remember.ts; same no-pg reason.
 const REMEMBER_COOKIE = "wg_remember";
 const RESTORE_PATH = "/api/auth/restore";
+// ADR-002: unauthenticated reset flow (actions rate-limit themselves).
+const PUBLIC_PATHS = ["/login", RESTORE_PATH, "/forgot-password", "/reset-password"];
 // ADR-001: Google sign-in routes are unauthenticated by design (rate-limited in the handlers).
 const GOOGLE_PATH = "/api/auth/google";
 
 // Optimistic check only: cookie presence. The real check is requireUser() in each route/page/action.
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (pathname === "/login" || pathname === RESTORE_PATH || pathname.startsWith(GOOGLE_PATH) || req.cookies.has(SESSION_COOKIE))
+  if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith(GOOGLE_PATH) || req.cookies.has(SESSION_COOKIE))
     return NextResponse.next();
 
   if (pathname === "/api" || pathname.startsWith("/api/")) {
