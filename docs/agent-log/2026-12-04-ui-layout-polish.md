@@ -136,3 +136,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** Leo asked for a full copy audit (humanizer lens: no stock phrases, consistent terms, no rule-shaped punctuation).
 - **Result:** copy is consistent (role terms single-sourced in shared.ts, no debug/TODO leftovers); flagged "ผู้ชม" as a wording Leo should decide on.
 - **Lesson:** most copy debt shows up as punctuation-by-rule; grep the rendered strings, not the comments.
+
+## [23:35] Role label: viewer = ผู้ใช้
+
+- **Action:** renamed in both ROLE_THAI maps (shared.ts + admin/page.tsx — the audit initially found one and missed the duplicate; second grep caught it).
+- **Why:** Leo chose ผู้ใช้ over ผู้ชม (spectator reading felt wrong for an ops tool).
+- **Result:** zero "ผู้ชม" left; tsc/eslint clean, 505 tests.
+- **Lesson:** when a term is duplicated in two local maps, the audit must grep the whole repo after fixing, not trust one file.

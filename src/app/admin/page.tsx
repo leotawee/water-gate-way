@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { listGates } from "@/lib/gatesDb";
 import AdminShell from "./_components/AdminShell";
 
-const ROLE_THAI: Record<string, string> = { admin: "ผู้ดูแลระบบ", operator: "ผู้ควบคุม", viewer: "ผู้ชม" };
+const ROLE_THAI: Record<string, string> = { admin: "ผู้ดูแลระบบ", operator: "ผู้ควบคุม", viewer: "ผู้ใช้" };
 
 /** One figure with its label; the figure leads. */
 function Figure({ label, value }: { label: string; value: number }) {
