@@ -117,7 +117,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
   ) : silenced ? (
     <StatePill tone="warn">ปิดชั่วคราว (บำรุงรักษา)</StatePill>
   ) : windowOk ? (
-    <StatePill tone="off">เฝ้าระวัง — ไม่พบคน</StatePill>
+    <StatePill tone="off">เฝ้าระวัง ไม่พบคน</StatePill>
   ) : (
     <StatePill tone="off">พร้อมเฝ้าระวัง 21:00–06:00</StatePill>
   );

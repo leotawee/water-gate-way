@@ -57,7 +57,7 @@ export default function GateLocationPicker({ lat, lng }: { lat?: number; lng?: n
       },
       () => {
         setLocating(false);
-        setGeoError("หาตำแหน่งไม่ได้ — ลองแตะบนแผนที่แทน");
+        setGeoError("หาตำแหน่งไม่ได้ ลองแตะบนแผนที่แทน");
       },
       { enableHighAccuracy: true, timeout: 10_000 },
     );

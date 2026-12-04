@@ -109,7 +109,7 @@ function GateIdField({ suggested }: { suggested?: number }) {
               />
             </div>
             <span id="gate-id-rule" className="text-xs text-muted">
-              แก้ไม่ได้หลังสร้าง — ระบบแนะนำเลขถัดไปที่ยังว่างให้แล้ว
+              แก้ไม่ได้หลังสร้าง ระบบแนะนำเลขถัดไปที่ยังว่างให้แล้ว
             </span>
           </div>
   );

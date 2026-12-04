@@ -129,3 +129,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** Leo asked why there was no user button; adding the 5th full-text nav item overflowed phones (438px > 390px).
 - **Result:** tsc/eslint clean, 505 tests; 390px fits exactly (390/390), desktop keeps full labels; profile nav verified in browser (local login as test user).
 - **Lesson:** every nav addition on a no-collapse header costs phone width — decide the icon-only breakpoint when adding items, not after.
+
+## [23:30] Thai copy audit across the site
+
+- **Action:** reverted nav label to โปรไฟล์; removed 9 rendered em dashes (login error, map pin aria, gate empty state, caps help, command-limit, AI watch pill, filter empty states); audit of all 136 unique Thai UI strings.
+- **Why:** Leo asked for a full copy audit (humanizer lens: no stock phrases, consistent terms, no rule-shaped punctuation).
+- **Result:** copy is consistent (role terms single-sourced in shared.ts, no debug/TODO leftovers); flagged "ผู้ชม" as a wording Leo should decide on.
+- **Lesson:** most copy debt shows up as punctuation-by-rule; grep the rendered strings, not the comments.

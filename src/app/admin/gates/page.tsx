@@ -115,7 +115,7 @@ export default async function AdminGatesPage({ searchParams }: Props) {
               <p className="text-sm text-muted">
                 {filtered
                   ? "ไม่มีประตูน้ำที่ตรงกับตัวกรอง"
-                  : "ยังไม่มีประตูน้ำ — เพิ่มตู้แรกเพื่อเริ่มใช้งาน"}
+                  : "ยังไม่มีประตูน้ำ เพิ่มตู้แรกเพื่อเริ่มใช้งาน"}
               </p>
               {!filtered && <CreateGateDialog suggestedNumber={nextNumber} variant="button" />}
             </li>

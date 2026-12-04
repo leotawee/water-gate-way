@@ -71,7 +71,7 @@ export default function LoginForm({ next, showForgot }: { next: string; showForg
         >
           <DangerCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
-            เข้าสู่ระบบไม่สำเร็จ — <span className="font-normal">{error}</span>
+            เข้าสู่ระบบไม่สำเร็จ <span className="font-normal">{error}</span>
           </span>
         </p>
       )}

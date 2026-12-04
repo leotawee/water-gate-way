@@ -53,7 +53,7 @@ function createPin(gate: Gate & { location?: string }): HTMLElement {
   el.className = "wg-pin";
   el.setAttribute(
     "aria-label",
-    `${gate.name} — เปิดแดชบอร์ด${gate.hasDevice ? "" : " (ยังไม่ติดตั้งอุปกรณ์)"}`,
+    `${gate.name} เปิดแดชบอร์ด${gate.hasDevice ? "" : " (ยังไม่ติดตั้งอุปกรณ์)"}`,
   );
   const body = document.createElement("span");
   body.className = `wg-pin-body ${gate.hasDevice ? "wg-pin-on" : "wg-pin-off"}`;
