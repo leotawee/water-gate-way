@@ -17,7 +17,7 @@ export default async function ResetPasswordPage({
       <div className="w-full max-w-sm">
         <h1 className="text-2xl font-bold text-fg">ตั้งรหัสผ่านใหม่</h1>
         {valid ? (
-          <div className="mt-6 rounded-lg border border-border bg-surface p-6">
+          <div className="mt-6 rounded-2xl border border-border bg-surface p-7 shadow-sm">
             <ResetForm token={token} />
           </div>
         ) : (

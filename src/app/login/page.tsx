@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/AppHeader";
@@ -39,12 +38,14 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-dvh items-center justify-center bg-bg px-4 py-10">
       <div className="w-full max-w-sm">
-        <h1>
-          <Wordmark />
-        </h1>
-        <p className="mt-2 text-sm text-muted">ระดับน้ำ ปั๊ม และกล้องของประตูน้ำ</p>
-        <div className="mt-6 rounded-lg border border-border bg-surface p-6">
-          <h2 className="mb-5 text-base font-bold text-fg">เข้าสู่ระบบ</h2>
+        <div className="flex flex-col items-center text-center">
+          <h1>
+            <Wordmark />
+          </h1>
+          <p className="mt-2 text-sm text-muted">ระดับน้ำ ปั๊ม และกล้องของประตูน้ำ</p>
+        </div>
+        <div className="mt-8 rounded-2xl border border-border bg-surface p-7 shadow-sm">
+          <h2 className="mb-4 text-base font-bold text-fg">เข้าสู่ระบบ</h2>
           {/* WHY: the same notice for a new account and an existing email, so it reveals nothing. */}
           {reset === "1" && (
             <p role="status" className="anim-rise-in mb-5 rounded-md bg-on-soft px-3 py-2 text-sm text-on">
@@ -56,14 +57,14 @@ export default async function LoginPage({
               {google === "429" ? "พยายามบ่อยเกินไป ลองอีกครั้งในอีกสักครู่" : "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองอีกครั้ง"}
             </p>
           )}
-          <LoginForm next={typeof next === "string" ? next : ""} />
+          <LoginForm next={typeof next === "string" ? next : ""} showForgot={resetReady} />
           {(() => {
             const cfg = googleConfig();
             if (!cfg) return null;
             const href = `/api/auth/google${typeof next === "string" && next ? `?next=${encodeURIComponent(next)}` : ""}`;
             return (
               <>
-                <div className="my-4 flex items-center gap-3 text-xs text-muted">
+                <div className="my-5 flex items-center gap-3 text-xs text-muted">
                   <span className="h-px flex-1 bg-border" /> หรือ <span className="h-px flex-1 bg-border" />
                 </div>
                 <a
@@ -84,12 +85,7 @@ export default async function LoginPage({
           })()}
 
         </div>
-        <p className="mt-4 text-sm text-muted">
-          {resetReady && (
-            <Link href="/forgot-password" className="font-bold text-fg underline underline-offset-2 hover:no-underline">
-              ลืมรหัสผ่าน?
-            </Link>
-          )}{" "}
+        <p className="mt-6 text-center text-sm text-muted">
           {/* ADR-001: self sign-up is closed; the way in is an admin-created account. */}
           ยังไม่มีบัญชี? ติดต่อผู้ดูแลระบบของคุณ
         </p>
