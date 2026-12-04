@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle";
+import { InfoCircleIcon } from "@solar-icons/react/linear/info-circle";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,10 +20,10 @@ import type { AdminState } from "../actions";
 type Action = (prev: AdminState, form: FormData) => Promise<AdminState>;
 type Tone = "danger" | "warn" | "info";
 
-const TONE: Record<Tone, { Icon: typeof CircleAlert; chip: string }> = {
-  danger: { Icon: CircleAlert, chip: "bg-danger-soft text-danger" },
-  warn: { Icon: TriangleAlert, chip: "bg-warn-soft text-warn" },
-  info: { Icon: Info, chip: "bg-tint-blue text-accent" },
+const TONE: Record<Tone, { Icon: typeof DangerCircleIcon; chip: string }> = {
+  danger: { Icon: DangerCircleIcon, chip: "bg-danger-soft text-danger" },
+  warn: { Icon: DangerTriangleIcon, chip: "bg-warn-soft text-warn" },
+  info: { Icon: InfoCircleIcon, chip: "bg-tint-blue text-accent" },
 };
 
 /** A form bound to a Server Action that shows the action's { error } in an alert dialog (shadcn/Radix).
@@ -109,7 +111,7 @@ export default function ActionForm({
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogMedia className={Confirm.chip}>
-                <Confirm.Icon strokeWidth={1.75} />
+                <Confirm.Icon />
               </AlertDialogMedia>
               <AlertDialogTitle>{confirm}</AlertDialogTitle>
             </AlertDialogHeader>
@@ -138,7 +140,7 @@ export default function ActionForm({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-danger-soft text-danger">
-              <CircleAlert strokeWidth={1.75} />
+              <DangerCircleIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>ดำเนินการไม่สำเร็จ</AlertDialogTitle>
             <AlertDialogDescription>{state?.error}</AlertDialogDescription>

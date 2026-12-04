@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, TriangleAlert } from "lucide-react";
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle";
+import { EyeIcon } from "@solar-icons/react/linear/eye";
+import { EyeOffIcon } from "@solar-icons/react/linear/eye-off";
 import { isCapsLockOn } from "@/lib/capsLock";
 import RequiredMark from "@/app/admin/_components/RequiredMark";
 import { Input } from "@/components/ui/input";
@@ -68,9 +70,9 @@ export default function PasswordField({
           className="absolute inset-y-0 right-0 flex size-11 cursor-pointer items-center justify-center rounded-md text-muted hover:text-fg"
         >
           {visible ? (
-            <EyeOff className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <EyeOffIcon className="size-4" aria-hidden="true" />
           ) : (
-            <Eye className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <EyeIcon className="size-4" aria-hidden="true" />
           )}
         </button>
       </div>
@@ -81,7 +83,7 @@ export default function PasswordField({
       <p role="status" className="mt-1.5 flex min-h-5 items-center gap-2 text-sm font-bold text-warn">
         {caps && (
           <>
-            <TriangleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <DangerTriangleIcon className="size-4 shrink-0" aria-hidden="true" />
             เปิด Caps Lock อยู่ รหัสผ่านอาจพิมพ์เป็นตัวพิมพ์ใหญ่
           </>
         )}

@@ -1,14 +1,16 @@
 "use client";
 
-import { Check, CircleAlert, Loader2 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { Icon } from "@solar-icons/react/lib/types";
+import { CheckIcon } from "@solar-icons/react/linear/check";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
+import { LoaderIcon } from "@solar-icons/react/linear/loader";
 import type { Command } from "@/lib/control/commands";
 import { deviceView } from "./deviceSwitchState";
 
 export type DeviceSwitchProps = {
   /** Thai device name, shown next to the icon and inside each button's accessible name. */
   name: string;
-  icon: LucideIcon;
+  icon: Icon;
   /** Reported state; null when the payload did not include it. */
   state: boolean | null;
   /** Stale telemetry: the state is unknown no matter the last value. */
@@ -52,7 +54,7 @@ export function StatusLine({ status, label, onRetry }: { status: SwitchStatus | 
     case "sending":
       return (
         <span className="anim-rise-in inline-flex items-center gap-2 text-muted">
-          <Loader2 className="size-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+          <LoaderIcon className="size-4 animate-spin" aria-hidden="true" />
           กำลังส่ง: {label}…
         </span>
       );
@@ -61,7 +63,7 @@ export function StatusLine({ status, label, onRetry }: { status: SwitchStatus | 
     case "timeout":
       return (
         <span className="anim-rise-in inline-flex flex-wrap items-center gap-x-2 text-danger">
-          <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />
           อุปกรณ์ยังไม่ยืนยัน {label}
           <button
             type="button"
@@ -76,7 +78,7 @@ export function StatusLine({ status, label, onRetry }: { status: SwitchStatus | 
     case "confirmed":
       return (
         <span className="anim-rise-in inline-flex items-center gap-2 text-on">
-          <Check className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <CheckIcon className="size-4" aria-hidden="true" />
           อุปกรณ์ยืนยันแล้ว
         </span>
       );
@@ -128,9 +130,9 @@ export default function DeviceSwitch({
         } ${fill}`}
       >
         {sendingThis ? (
-          <Loader2 className="size-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+          <LoaderIcon className="size-4 animate-spin" aria-hidden="true" />
         ) : (
-          pressed && <Check className="size-4" strokeWidth={2.25} aria-hidden="true" />
+          pressed && <CheckIcon className="size-4" aria-hidden="true" />
         )}
         {label}
         {pressed && <span className="sr-only">(สถานะปัจจุบัน)</span>}
@@ -149,7 +151,7 @@ export default function DeviceSwitch({
               view === "on" ? TONE[tone].tint : view === "off" ? "bg-off-soft text-off" : "bg-surface-2 text-muted"
             }`}
           >
-            <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            <Icon className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="truncate text-base font-bold text-fg">{name}</p>

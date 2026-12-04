@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Google_Sans } from "next/font/google";
 import { ViewTransition } from "react";
 import "./globals.css";
 
-// WHY: LINE Seed Sans TH is the one family for the whole UI; 400 covers body copy, 700 headings and values.
-const lineSeed = localFont({
-  src: [
-    { path: "./fonts/LINESeedSansTH_Rg.otf", weight: "400" },
-    { path: "./fonts/LINESeedSansTH_Bd.otf", weight: "700" },
-  ],
-  variable: "--font-line-seed",
+// WHY: Google Sans is the one family for the whole UI; its thai subset carries Thai copy and the
+// latin subset everything else (unicode-range loads only what a page uses). 400 body, 700 headings.
+const googleSans = Google_Sans({
+  subsets: ["latin", "thai"],
+  weight: ["400", "500", "700"],
+  variable: "--font-google-sans",
   display: "swap",
 });
 
@@ -35,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${lineSeed.variable} antialiased font-sans`}>
+    <html lang="th" className={`${googleSans.variable} antialiased font-sans`}>
       <body className="min-h-dvh bg-bg font-sans text-fg">
         {/* WHY: route changes crossfade instead of cutting — the browser interpolates the swap,
             so shared chrome (headers) stays put and client state is not sacrificed for motion. */}

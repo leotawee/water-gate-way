@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Settings2 } from "lucide-react";
+import { Tuning4Icon } from "@solar-icons/react/linear/tuning-4";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,14 +30,14 @@ export default function UserConfigDialog({ user, isSelf }: { user: ConfigUser; i
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="icon" aria-label={`จัดการบัญชี ${user.email}`} title="จัดการบัญชี">
-          <Settings2 strokeWidth={1.75} aria-hidden="true" />
+          <Tuning4Icon aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent className="w-[min(26rem,calc(100vw-2rem))] sm:max-w-[26rem]">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-blue text-accent">
-              <Settings2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              <Tuning4Icon className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <DialogTitle className="truncate">{user.email}</DialogTitle>

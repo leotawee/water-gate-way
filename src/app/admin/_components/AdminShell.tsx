@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { Icon } from "@solar-icons/react/lib/types";
 import AppHeader from "@/components/AppHeader";
 import AdminNav from "./AdminNav";
 
@@ -13,7 +13,7 @@ export default function AdminShell({
   children,
 }: {
   title: string;
-  icon: LucideIcon;
+  icon: Icon;
   subtitle?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
@@ -26,7 +26,7 @@ export default function AdminShell({
         <div className="mt-6 mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2.5 text-2xl font-bold text-fg">
-              <Icon className="size-6 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+              <Icon className="size-6 shrink-0 text-muted" aria-hidden="true" />
               {title}
             </h1>
             {subtitle && <p className="mt-1 text-sm text-muted tabular-nums">{subtitle}</p>}

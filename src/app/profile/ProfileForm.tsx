@@ -6,7 +6,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadAvatar, updateProfile, removeAvatar } from "./actions";
-import { CircleAlert } from "lucide-react";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -115,7 +115,7 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
         </form>
         {compressError ? (
           <p role="alert" className="mt-1 flex items-center gap-1.5 font-bold text-danger">
-            <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />
             {compressError}
           </p>
         ) : (
@@ -123,7 +123,7 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
         )}
         {removeState?.error && (
           <p role="alert" className="mt-1 flex items-center gap-1.5 font-bold text-danger">
-            <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />
             {removeState.error}
           </p>
         )}
@@ -146,7 +146,7 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
         )}
         {state?.error && (
           <p role="alert" className="mt-1 flex items-center gap-1.5 font-bold text-danger">
-            <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />
             {state.error}
           </p>
         )}

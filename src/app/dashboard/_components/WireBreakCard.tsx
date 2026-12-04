@@ -1,5 +1,5 @@
 import type { GateStatus } from "@/lib/telemetry/parseStatus";
-import { Cable } from "lucide-react";
+import { LinkMinimalisticIcon } from "@solar-icons/react/linear/link-minimalistic";
 import CardTitle from "@/components/CardTitle";
 import StatePill from "@/components/StatePill";
 
@@ -12,7 +12,7 @@ const WIRES = [
 export default function WireBreakCard({ wireBreak, live }: { wireBreak: GateStatus["wireBreak"] | null; live: boolean }) {
   return (
     <section aria-labelledby="wire-heading" className="flex h-full min-w-0 flex-col">
-      <CardTitle id="wire-heading" icon={Cable}>
+      <CardTitle id="wire-heading" icon={LinkMinimalisticIcon}>
         สายขาด
       </CardTitle>
       {/* WHY fills the grid row the electric card stretches: the dl centers instead of leaving

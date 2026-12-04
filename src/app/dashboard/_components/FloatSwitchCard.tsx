@@ -1,4 +1,4 @@
-import { Waves } from "lucide-react";
+import { WaterIcon } from "@solar-icons/react/linear/water";
 import CardTitle from "@/components/CardTitle";
 import StatePill from "@/components/StatePill";
 
@@ -18,7 +18,7 @@ const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5"
 export default function FloatSwitchCard({ live }: { live: boolean }) {
   return (
     <section aria-labelledby="float-heading" className="flex h-full min-w-0 flex-col">
-      <CardTitle id="float-heading" icon={Waves}>
+      <CardTitle id="float-heading" icon={WaterIcon}>
         เซ็นเซอร์วัดระดับน้ำ
       </CardTitle>
       {/* WHY fills the grid row the electric card stretches: the dl centers instead of leaving

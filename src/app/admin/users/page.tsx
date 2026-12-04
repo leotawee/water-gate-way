@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { UserCircleIcon } from "@solar-icons/react/linear/user-circle";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
@@ -67,7 +67,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
 
   return (
     <AdminShell
-      icon={Users}
+      icon={UserCircleIcon}
       title="ผู้ใช้"
       subtitle={
         filtered

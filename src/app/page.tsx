@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ChevronRight, List, MapPin } from "lucide-react";
+import { AltArrowRightIcon } from "@solar-icons/react/linear/alt-arrow-right";
+import { ChecklistIcon } from "@solar-icons/react/linear/checklist";
+import { MapIcon } from "@solar-icons/react/linear/map";
 import AppHeader from "@/components/AppHeader";
 import WaterGateMapLoader from "@/components/WaterGateMapLoader";
 import StatePill from "@/components/StatePill";
@@ -27,7 +29,7 @@ export default async function HomePage() {
             href="#gate-list"
             className="absolute right-3 bottom-12 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-md border border-control bg-surface px-3 text-sm font-bold text-fg transition-colors duration-(--dur-fast) pointer-fine:hover:bg-surface-2 lg:hidden"
           >
-            <List className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <ChecklistIcon className="size-4" aria-hidden="true" />
             ดูรายการประตูน้ำ
           </a>
         </div>
@@ -39,7 +41,7 @@ export default async function HomePage() {
         >
           <header className="px-5 pt-5 pb-3">
             <h1 id="gate-list-heading" className="flex items-center gap-2.5 text-2xl font-bold text-fg">
-              <MapPin className="size-6 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+              <MapIcon className="size-6 shrink-0 text-muted" aria-hidden="true" />
               ประตูน้ำ
             </h1>
             <p className="mt-1 text-sm text-muted tabular-nums">
@@ -62,9 +64,8 @@ export default async function HomePage() {
                   ) : (
                     <StatePill tone="off">ยังไม่ติดตั้ง</StatePill>
                   )}
-                  <ChevronRight
+                  <AltArrowRightIcon
                     className="size-4 shrink-0 text-muted transition-transform duration-150 group-hover:translate-x-0.5"
-                    strokeWidth={1.75}
                     aria-hidden="true"
                   />
                 </Link>

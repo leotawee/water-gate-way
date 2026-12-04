@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdminPage } from "@/lib/auth/dal";
-import { ScrollText } from "lucide-react";
+import { DocumentTextIcon } from "@solar-icons/react/linear/document-text";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -97,7 +97,7 @@ export default async function AdminLogsPage({ searchParams }: Props) {
     : `${logs.length} รายการล่าสุดที่ตรงตัวกรอง${kind ? ` · ${kind}` : ""}${q ? ` · "${q}"` : ""}${from || to ? ` · ${from || "00:00"}–${to || "23:59"} น.` : ""}`;
 
   return (
-    <AdminShell icon={ScrollText} title="บันทึกเหตุการณ์" subtitle={inverted ? scopeLine : filtered ? scopeLine : `100 รายการล่าสุด จากทั้งสามระบบ (คำสั่ง · ฝั่งผู้ดูแล · บัญชี)`}>
+    <AdminShell icon={DocumentTextIcon} title="บันทึกเหตุการณ์" subtitle={inverted ? scopeLine : filtered ? scopeLine : `100 รายการล่าสุด จากทั้งสามระบบ (คำสั่ง · ฝั่งผู้ดูแล · บัญชี)`}>
       {/* One surface: kind chips and the search/sort controls share the card's toolbar row. */}
       <div className="rounded-lg border border-border bg-surface">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-rule px-5 py-4">

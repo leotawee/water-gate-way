@@ -1,4 +1,4 @@
-import { MapPin } from "lucide-react";
+import { MapIcon } from "@solar-icons/react/linear/map";
 import { requireAdminPage } from "@/lib/auth/dal";
 import { listGates } from "@/lib/gatesDb";
 import { Badge } from "@/components/ui/badge";
@@ -44,7 +44,7 @@ export default async function AdminGatesPage({ searchParams }: Props) {
 
   return (
     <AdminShell
-      icon={MapPin}
+      icon={MapIcon}
       title="ประตูน้ำ"
       subtitle={`${filtered ? `${list.length} จาก ${gates.length} แห่ง` : `${gates.length} แห่ง`} · ซ่อนอยู่ ${hidden}`}
       action={<CreateGateDialog suggestedNumber={nextNumber} />}
