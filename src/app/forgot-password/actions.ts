@@ -42,10 +42,27 @@ export async function requestReset(_prev: ForgotState, form: FormData): Promise<
     after(async () => {
       try {
         const token = await createResetToken(userId);
+        const link = `${appPublicUrl()}/reset-password?token=${token}`;
+        // WHY table + inline styles: Gmail strips <style> tags and external CSS, so nothing fancier survives.
+        const html = `<!doctype html><html lang="th"><meta charset="utf-8"><body style="margin:0;padding:24px;background:#f4f5f2;font-family:-apple-system,'Segoe UI',Roboto,'Noto Sans Thai','Noto Sans',sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e1e4df;border-radius:12px;">
+<tr><td style="padding:28px 32px 8px;">
+<img src="${appPublicUrl()}/logo-mark.png" alt="" width="44" height="44" style="display:block;border-radius:10px;">
+<h1 style="margin:16px 0 8px;font-size:20px;line-height:1.4;color:#142029;">ตั้งรหัสผ่านใหม่ให้บัญชีของคุณ</h1>
+<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#55606a;">มีคำขอรีเซ็ตรหัสผ่านสำหรับบัญชีนี้ ลิงก์ด้านล่างใช้ได้ 30 นาที และใช้ได้ครั้งเดียว</p>
+<a href="${link}" style="display:inline-block;background:#3860b0;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none;padding:13px 28px;border-radius:8px;">ตั้งรหัสผ่านใหม่</a>
+<p style="margin:22px 0 0;font-size:13px;line-height:1.7;color:#55606a;">ถ้าปุ่มไม่ทำงาน คัดลอกลิงก์นี้ไปวางในเบราว์เซอร์:<br><a href="${link}" style="color:#3860b0;word-break:break-all;">${link}</a></p>
+</td></tr>
+<tr><td style="padding:16px 32px 26px;border-top:1px solid #eef0ec;">
+<p style="margin:0;font-size:12px;line-height:1.7;color:#7b858e;">ถ้าคุณไม่ได้ขอรีเซ็ตรหัสผ่าน ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้ตามปกติ<br>Water Gate Way · ระบบติดตามประตูน้ำแบบเรียลไทม์</p>
+</td></tr>
+</table></td></tr></table></body></html>`;
         await sendMail({
           to: email,
           subject: "รีเซ็ตรหัสผ่าน Water Gate Way",
-          text: `ลิงก์ตั้งรหัสผ่านใหม่ (หมดอายุใน 30 นาที ใช้ได้ครั้งเดียว):\n${appPublicUrl()}/reset-password?token=${token}\n\nถ้าคุณไม่ได้ขอ ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้`,
+          text: `ลิงก์ตั้งรหัสผ่านใหม่ (หมดอายุใน 30 นาที ใช้ได้ครั้งเดียว):\n${link}\n\nถ้าคุณไม่ได้ขอ ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้`,
+          html,
         });
       } catch (err) {
         console.error("[auth/requestReset] failed:", (err as Error).message);
