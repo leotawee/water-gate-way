@@ -54,3 +54,11 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Result:** tsc + eslint clean, 494 tests pass; verified in browser desktop + 390px (pin shown, tap moves pin, no overflow, no-device card centered).
 - **Lesson:** forms cannot nest; a footer button outside its form targets it with the `form` attribute.
 - **Dead ends:** two subagents spawned on glm-5.3-flash instead of the requested haiku 5.5 (no way to pin a model) were killed before any edit; scripts/create-user.ts could not read the password from stdin in this sandbox, so a throwaway hash was set via psql instead (user and dependent rows deleted afterwards); Atlas advisor consult failed on a broken sandbox hook.
+
+## [17:20] Picker zoom control, contact info in admin users list
+
+- **Action:** GateLocationMap (NavigationControl, rotation off); admin/users/page.tsx (select display_name/phone/line_id, show under the account, tel: link, "ยังไม่มีช่องทางติดต่อ" fallback).
+- **Why:** picker had scrollZoom off and no zoom control; admins could not reach a user whose contact lived only in /profile (migration 004 columns already existed, nothing displayed them).
+- **Result:** tsc + eslint clean, 494 tests pass; picker zoom verified (button + wheel); users list verified in browser.
+- **Dead end:** disabled rotation on the main map too, reverted: no repro of a main-map zoom failure, so the change was untied to any observed bug.
+- **Lesson:** grep the whole repo (and every migration) before claiming a field does not exist; I first missed migration 004.

@@ -34,7 +34,16 @@ const ROLE_BADGE: Record<string, string> = {
   viewer: "bg-surface-2 text-fg",
 };
 
-type UserRow = { id: string; email: string; role: string; disabled: boolean; created_at: Date };
+type UserRow = {
+  id: string;
+  email: string;
+  role: string;
+  disabled: boolean;
+  created_at: Date;
+  display_name: string | null;
+  phone: string | null;
+  line_id: string | null;
+};
 
 type Props = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
 
@@ -52,7 +61,9 @@ export default async function AdminUsersPage({ searchParams }: Props) {
 
   // WHY in memory: this is a hand-sized admin list; one query, then filters here read clearer than SQL plumbing.
   // Explicit column list, so password_hash is never selected and can never reach the client.
-  const { rows } = await db.query("select id, email, role, disabled, created_at from users order by created_at, email");
+  const { rows } = await db.query(
+    "select id, email, role, disabled, created_at, display_name, phone, line_id from users order by created_at, email",
+  );
   const all = rows as UserRow[];
   let users = all;
   if (q) {
@@ -128,7 +139,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
         <Table className="min-w-full text-sm">
           <TableHeader className="text-left text-sm text-muted">
             <TableRow className="border-rule hover:bg-transparent">
-              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">อีเมล</TableHead>
+              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">บัญชีและช่องทางติดต่อ</TableHead>
               <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">บทบาท</TableHead>
               <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">สถานะ</TableHead>
               <TableHead className="hidden px-3 py-3 text-right font-normal text-muted sm:table-cell md:px-5">สร้างเมื่อ</TableHead>
@@ -143,10 +154,28 @@ export default async function AdminUsersPage({ searchParams }: Props) {
               const self = u.id === me.id;
               return (
                 <TableRow key={u.id} className="border-rule align-top hover:bg-transparent">
-                  <TableCell className="px-3 py-3 sm:px-5 font-bold whitespace-nowrap text-fg">
-                    <span className="flex min-h-11 items-center">
-                      {u.email}
-                      {self && <span className="ml-2 font-normal text-muted">(คุณ)</span>}
+                  <TableCell className="px-3 py-3 sm:px-5 whitespace-nowrap">
+                    <span className="flex min-h-11 flex-col justify-center">
+                      <span className="font-bold text-fg">
+                        {u.display_name ?? u.email}
+                        {self && <span className="ml-2 font-normal text-muted">(คุณ)</span>}
+                      </span>
+                      {u.display_name && <span className="text-xs text-muted">{u.email}</span>}
+                      <span className="text-xs text-muted">
+                        {u.phone || u.line_id ? (
+                          <>
+                            {u.phone && (
+                              <a href={`tel:${u.phone.replace(/[^0-9+]/g, "")}`} className="underline underline-offset-2 tabular-nums">
+                                {u.phone}
+                              </a>
+                            )}
+                            {u.phone && u.line_id && " · "}
+                            {u.line_id && <>LINE {u.line_id}</>}
+                          </>
+                        ) : (
+                          "ยังไม่มีช่องทางติดต่อ"
+                        )}
+                      </span>
                     </span>
                   </TableCell>
                   <TableCell className="px-3 py-3 sm:px-5">
