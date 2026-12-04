@@ -122,3 +122,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** advisor — login is where Caps Lock bites and rate limits punish typos; killing the warning entirely was wrong.
 - **Result:** tsc/eslint clean, 505 tests; prod-state row (remember + forgot) verified at 1568 and 390 with a dummy RESEND key.
 - **Lesson:** dropping reserved space is fine as long as the content that justified it still shows when needed.
+
+## [23:15] Profile button in the navbar + responsive header
+
+- **Action:** AppHeader gains a โปรไฟล์ NavItem (all roles, /profile); nav labels collapse to icon-only under sm (aria-label keeps the name); logout icon-only on phones; profile page marks active="profile".
+- **Why:** Leo asked why there was no user button; adding the 5th full-text nav item overflowed phones (438px > 390px).
+- **Result:** tsc/eslint clean, 505 tests; 390px fits exactly (390/390), desktop keeps full labels; profile nav verified in browser (local login as test user).
+- **Lesson:** every nav addition on a no-collapse header costs phone width — decide the icon-only breakpoint when adding items, not after.

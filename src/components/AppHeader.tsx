@@ -3,13 +3,14 @@ import Link from "next/link";
 import type { Icon } from "@solar-icons/react/lib/types";
 import { MapIcon } from "@solar-icons/react/linear/map";
 import { PhoneIcon } from "@solar-icons/react/linear/phone";
+import { UserIcon } from "@solar-icons/react/linear/user";
 import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
 import type { SessionUser } from "@/lib/auth/session";
 import LogoutButton from "@/components/LogoutButton";
 
 interface AppHeaderProps {
   /** Which top-level section is open; that nav item is marked. Null on a gate's dashboard. */
-  active: "map" | "contacts" | "admin" | null;
+  active: "map" | "contacts" | "profile" | "admin" | null;
   /** Gates the links: contacts for operator and admin, Admin for admin. The pages re-check the role themselves. */
   role: SessionUser["role"];
 }
@@ -45,17 +46,20 @@ export default function AppHeader({ active, role }: AppHeaderProps) {
 
       <div className="flex shrink-0 items-center gap-1">
         <nav aria-label="เมนูหลัก" className="flex items-center gap-1">
-          <NavItem href="/" icon={MapIcon} current={active === "map"}>
-            แผนที่
+          <NavItem href="/" icon={MapIcon} label="แผนที่" current={active === "map"}>
+            <span className="sr-only sm:not-sr-only">แผนที่</span>
+          </NavItem>
+          <NavItem href="/profile" icon={UserIcon} label="โปรไฟล์" current={active === "profile"}>
+            <span className="sr-only sm:not-sr-only">โปรไฟล์</span>
           </NavItem>
           {role !== "viewer" && (
-            <NavItem href="/contacts" icon={PhoneIcon} current={active === "contacts"}>
-              ติดต่อ
+            <NavItem href="/contacts" icon={PhoneIcon} label="ติดต่อ" current={active === "contacts"}>
+              <span className="sr-only sm:not-sr-only">ติดต่อ</span>
             </NavItem>
           )}
           {role === "admin" && (
-            <NavItem href="/admin" icon={ShieldCheckIcon} current={active === "admin"}>
-              ผู้ดูแลระบบ
+            <NavItem href="/admin" icon={ShieldCheckIcon} label="ผู้ดูแลระบบ" current={active === "admin"}>
+              <span className="sr-only sm:not-sr-only">ผู้ดูแลระบบ</span>
             </NavItem>
           )}
         </nav>
@@ -63,7 +67,7 @@ export default function AppHeader({ active, role }: AppHeaderProps) {
         {/* WHY: the word stays visible at every width; a phone user must find sign-out without guessing.
             Signing out ends the session for the whole device, so it asks once behind a modal (LogoutButton).
             Sign-out wears the danger voice: a destructive affordance should not look like navigation. */}
-        <LogoutButton className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-danger transition-colors duration-(--dur-fast) pointer-fine:hover:bg-danger-soft" />
+        <LogoutButton className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-danger transition-colors duration-(--dur-fast) pointer-fine:hover:bg-danger-soft" labelClassName="sr-only sm:not-sr-only" />
       </div>
     </header>
   );
@@ -71,10 +75,11 @@ export default function AppHeader({ active, role }: AppHeaderProps) {
 
 /** Current section: an accent-tinted pill — selection shares the interaction colour, so the eye
     finds "where am I" with the same colour it finds "what do I press". */
-function NavItem({ href, icon: Icon, current, children }: { href: string; icon: Icon; current: boolean; children: React.ReactNode }) {
+function NavItem({ href, icon: Icon, current, label, children }: { href: string; icon: Icon; current: boolean; label: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
+      aria-label={label}
       aria-current={current ? "page" : undefined}
       className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm transition-colors duration-(--dur-fast) ${
         current ? "bg-tint-blue font-bold text-accent" : "text-muted pointer-fine:hover:bg-surface-2 pointer-fine:hover:text-fg"
