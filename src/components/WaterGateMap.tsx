@@ -1,71 +1,161 @@
 "use client";
 
-import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import Link from "next/link";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { useEffect, useMemo, useRef } from "react";
+import { useRouter } from "next/navigation";
+import * as maplibregl from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 import type { Gate } from "@/lib/gates";
+import "@/lib/map";
 
-/* ── fix default marker icon in bundled environments (Next.js/Webpack) ── */
-const iconRetinaUrl =
-  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png";
-const iconUrl =
-  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png";
-const shadowUrl =
-  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png";
 
-// @ts-expect-error – internal Leaflet property
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({ iconRetinaUrl, iconUrl, shadowUrl });
+/**
+ * OpenMapTiles vector map (OpenFreeMap hosting — OSM data, no key), styled by public/map/style.json
+ * (the softened "Liberty" variant from the cnx-crosswalk monitor: low-saturation greys so the gate
+ * pins lead). The viewport is clamped to Thailand — panning and zooming out cannot leave the
+ * service area.
+ */
+const THAILAND_BOUNDS: [number, number, number, number] = [97.3, 5.5, 105.8, 20.6];
+const STYLE_URL = "/map/style.json";
+const CENTER: [number, number] = [100.99, 15.1];
 
-/** Fit the map to every gate marker on load (one gate: centre on it at a readable zoom).
- *  WHY: a fixed centre/zoom can show an empty map when the gates are elsewhere. */
-function FitToGates({ gates }: { gates: (Gate & { location?: string })[] }) {
-  const map = useMap();
-  useEffect(() => {
-    if (gates.length === 1) {
-      map.setView([gates[0].lat, gates[0].lng], 13);
-      return;
-    }
-    if (gates.length > 1) {
-      const bounds = L.latLngBounds(gates.map((g) => L.latLng(g.lat, g.lng)));
-      map.fitBounds(bounds, { padding: [40, 40] });
-    }
-  }, [map, gates]);
-  return null;
+/** Builds one popup with the old Leaflet content: name, location, dashboard button.
+ *  WHY DOM API + textContent everywhere: gate names are admin-entered DB data — innerHTML would
+ *  be a stored-XSS sink. */
+function buildPopup(gate: Gate & { location?: string }, onOpen: () => void): HTMLElement {
+  const root = document.createElement("div");
+  root.className = "wg-popup";
+
+  const name = document.createElement("div");
+  name.className = "text-sm font-bold text-fg";
+  name.textContent = gate.name;
+  root.append(name);
+
+  if (gate.location) {
+    const location = document.createElement("div");
+    location.className = "mt-0.5 text-xs text-muted";
+    location.textContent = gate.location;
+    root.append(location);
+  }
+
+  const open = document.createElement("button");
+  open.type = "button";
+  open.textContent = "เปิดแดชบอร์ด";
+  open.addEventListener("click", onOpen);
+  root.append(open);
+
+  return root;
+}
+
+/** Same pin grammar as the old Leaflet build: device state in tone, a real touch target. */
+function createPin(gate: Gate & { location?: string }): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "wg-pin";
+  el.setAttribute(
+    "aria-label",
+    `${gate.name} — เปิดแดชบอร์ด${gate.hasDevice ? "" : " (ยังไม่ติดตั้งอุปกรณ์)"}`,
+  );
+  const body = document.createElement("span");
+  body.className = `wg-pin-body ${gate.hasDevice ? "wg-pin-on" : "wg-pin-off"}`;
+  const label = document.createElement("span");
+  label.className = "wg-pin-name";
+  label.textContent = gate.name;
+  el.append(body, label);
+  return el;
 }
 
 export default function WaterGateMap({ gates }: { gates: (Gate & { location?: string })[] }) {
-  return (
-    <MapContainer
-      className="wg-map"
-      center={[18.7883, 98.9853]}
-      zoom={11}
-      // WHY: with FitToGates moving the view during load, the tile fade-in left loaded tiles at opacity 0 (blank grey map).
-      fadeAnimation={false}
-      scrollWheelZoom
-      style={{ height: "100%", width: "100%" }}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      <FitToGates gates={gates} />
-      {gates.map((gate) => (
-        <Marker key={gate.id} position={[gate.lat, gate.lng]}>
-          <Popup>
-            <div className="text-sm font-bold text-fg">{gate.name}</div>
-            {gate.location && <div className="mt-0.5 text-xs text-muted">{gate.location}</div>}
-            <Link
-              href={`/dashboard?gate=${encodeURIComponent(gate.id)}`}
-              className="btn-primary mt-2 w-full"
-            >
-              เปิดแดชบอร์ด
-            </Link>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
+  const router = useRouter();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const pinsRef = useRef<maplibregl.Marker[]>([]);
+  const popupRef = useRef<maplibregl.Popup | null>(null);
+  const fittedRef = useRef(false);
+
+  // WHY key-based memo: the map landing re-renders with search params; pins rebuild only when the
+  // gate roster or a pin's coordinates actually change.
+  const rosterKey = useMemo(
+    () => gates.map((g) => `${g.id}:${g.lat},${g.lng}`).join("|"),
+    [gates],
   );
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: STYLE_URL,
+      center: CENTER,
+      zoom: 5.8,
+      maxBounds: THAILAND_BOUNDS,
+      minZoom: 5,
+      maxZoom: 17,
+      attributionControl: { compact: true },
+      fadeDuration: 0,
+    });
+    mapRef.current = map;
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("error", (e) => console.error("[map] style/tile error:", e?.error?.message ?? "unknown"));
+
+    return () => {
+      popupRef.current?.remove();
+      for (const m of pinsRef.current) m.remove();
+      pinsRef.current = [];
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Fit once to the gates on first load; later pushes must not move the map under the user.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || fittedRef.current || gates.length === 0) return;
+    const fit = () => {
+      if (fittedRef.current) return;
+      fittedRef.current = true;
+      if (gates.length === 1) {
+        map.jumpTo({ center: [gates[0].lng, gates[0].lat], zoom: 13 });
+        return;
+      }
+      const lngs = gates.map((g) => g.lng);
+      const lats = gates.map((g) => g.lat);
+      map.fitBounds(
+        [
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
+        ],
+        { padding: 60, maxZoom: 16, duration: 0 },
+      );
+    };
+    if (map.isStyleLoaded()) fit();
+    else map.once("load", fit);
+  }, [gates]);
+
+  // Rebuild the DOM pins when the roster changes. WHY DOM markers: each pin is a labelled,
+  // focusable button — a real touch target, not a canvas dot.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const attach = () => {
+      popupRef.current?.remove();
+      for (const m of pinsRef.current) m.remove();
+      pinsRef.current = gates.map((g) => {
+        const marker = new maplibregl.Marker({ element: createPin(g), anchor: "bottom" }).setLngLat([
+          g.lng,
+          g.lat,
+        ]);
+        marker.getElement().addEventListener("click", () => {
+          popupRef.current?.remove();
+          popupRef.current = new maplibregl.Popup({ offset: 24, closeButton: true })
+            .setLngLat([g.lng, g.lat])
+            .setDOMContent(buildPopup(g, () => router.push(`/dashboard?gate=${encodeURIComponent(g.id)}`)))
+            .addTo(map);
+        });
+        return marker.addTo(map);
+      });
+    };
+    if (map.isStyleLoaded()) attach();
+    else map.once("load", attach);
+  }, [rosterKey, gates, router]);
+
+  return <div ref={containerRef} className="wg-map h-full w-full" />;
 }

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { signIn } from "./actions";
-import { CircleAlert } from "lucide-react";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import PasswordField from "@/components/PasswordField";
 import RequiredMark from "@/app/admin/_components/RequiredMark";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export default function LoginForm({ next }: { next: string }) {
           role="alert"
           className="anim-rise-in flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm font-bold text-danger"
         >
-          <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <DangerCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
             เข้าสู่ระบบไม่สำเร็จ — <span className="font-normal">{error}</span>
           </span>

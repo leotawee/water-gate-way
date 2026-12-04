@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Map, ShieldCheck, type LucideIcon } from "lucide-react";
+import type { Icon } from "@solar-icons/react/lib/types";
+import { MapIcon } from "@solar-icons/react/linear/map";
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
 import LogoutButton from "@/components/LogoutButton";
 
 interface AppHeaderProps {
@@ -41,11 +43,11 @@ export default function AppHeader({ active, isAdmin }: AppHeaderProps) {
 
       <div className="flex shrink-0 items-center gap-1">
         <nav aria-label="เมนูหลัก" className="flex items-center gap-1">
-          <NavItem href="/" icon={Map} current={active === "map"}>
+          <NavItem href="/" icon={MapIcon} current={active === "map"}>
             แผนที่
           </NavItem>
           {isAdmin && (
-            <NavItem href="/admin" icon={ShieldCheck} current={active === "admin"}>
+            <NavItem href="/admin" icon={ShieldCheckIcon} current={active === "admin"}>
               ผู้ดูแลระบบ
             </NavItem>
           )}
@@ -62,7 +64,7 @@ export default function AppHeader({ active, isAdmin }: AppHeaderProps) {
 
 /** Current section: an accent-tinted pill — selection shares the interaction colour, so the eye
     finds "where am I" with the same colour it finds "what do I press". */
-function NavItem({ href, icon: Icon, current, children }: { href: string; icon: LucideIcon; current: boolean; children: React.ReactNode }) {
+function NavItem({ href, icon: Icon, current, children }: { href: string; icon: Icon; current: boolean; children: React.ReactNode }) {
   return (
     <Link
       href={href}
@@ -71,7 +73,7 @@ function NavItem({ href, icon: Icon, current, children }: { href: string; icon: 
         current ? "bg-tint-blue font-bold text-accent" : "text-muted pointer-fine:hover:bg-surface-2 pointer-fine:hover:text-fg"
       }`}
     >
-      <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
       {children}
     </Link>
   );

@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, CircleAlert, Cpu, Fan, Hand, PowerOff, SlidersHorizontal, TriangleAlert } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { Icon } from "@solar-icons/react/lib/types";
+import { BellIcon } from "@solar-icons/react/linear/bell";
+import { CpuIcon } from "@solar-icons/react/linear/cpu";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle";
+import { HandIcon } from "@solar-icons/react/linear/hand";
+import { PowerIcon } from "@solar-icons/react/linear/power";
+import { Tuning4Icon } from "@solar-icons/react/linear/tuning-4";
 import { useRedirectToLogin } from "@/hooks/useRedirectToLogin";
 import type { Command, ModeCommand } from "@/lib/control/commands";
 import { isModeCommand } from "@/lib/control/commands";
@@ -64,10 +70,10 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 type Note = { cmd: Command; phase: "waiting" | "timeout" | "confirmed"; at: number };
 type Notes = Partial<Record<Key, Note>>;
 
-const MODES: { cmd: ModeCommand; mode: GateMode; label: string; icon: LucideIcon }[] = [
-  { cmd: "AUTO", mode: "AUTO", label: "อัตโนมัติ", icon: Cpu },
-  { cmd: "MANUAL", mode: "MANUAL", label: "ควบคุมเอง", icon: Hand },
-  { cmd: "OFF", mode: "OFF", label: "OFF", icon: PowerOff },
+const MODES: { cmd: ModeCommand; mode: GateMode; label: string; icon: Icon }[] = [
+  { cmd: "AUTO", mode: "AUTO", label: "อัตโนมัติ", icon: CpuIcon },
+  { cmd: "MANUAL", mode: "MANUAL", label: "ควบคุมเอง", icon: HandIcon },
+  { cmd: "OFF", mode: "OFF", label: "OFF", icon: PowerIcon },
 ];
 
 type Props = {
@@ -202,11 +208,11 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
   // WHY: the pumps sit together and the siren closes the pump group — the alarm belongs to the
   // pump station, it must not split the two pumps apart in the reading order.
   const rows = [
-    // WHY both pumps share the Fan glyph: same role, same icon — the siren (Bell) and the
+    // WHY both pumps share the PowerIcon glyph: same role, same icon — the siren (BellIcon) and the
     // read-only master relay (Power) are different roles and keep their own glyphs.
-    { key: "pump", name: "ปั๊ม 1", icon: Fan, onCmd: "P1", offCmd: "P0", state: devices?.pump ?? null, tone: "on" },
-    { key: "relay1", name: "ปั๊ม 2", icon: Fan, onCmd: "R1", offCmd: "R0", state: devices?.relay1 ?? null, tone: "on" },
-    { key: "alarm", name: "สัญญาณเตือน", icon: Bell, onCmd: "A1", offCmd: "A0", state: devices?.alarm ?? null, tone: "danger" },
+    { key: "pump", name: "ปั๊ม 1", icon: PowerIcon, onCmd: "P1", offCmd: "P0", state: devices?.pump ?? null, tone: "on" },
+    { key: "relay1", name: "ปั๊ม 2", icon: PowerIcon, onCmd: "R1", offCmd: "R0", state: devices?.relay1 ?? null, tone: "on" },
+    { key: "alarm", name: "สัญญาณเตือน", icon: BellIcon, onCmd: "A1", offCmd: "A0", state: devices?.alarm ?? null, tone: "danger" },
   ] as const;
 
   // WHY: pc2 + pc3 are the master relays; the controller ties them to its mode (ON in AUTO/MANUAL, OFF in OFF) and
@@ -231,7 +237,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
     <section aria-labelledby="controls-heading" className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex items-center justify-between gap-3 bg-brand px-5 py-3.5 text-white">
         <h2 id="controls-heading" className="flex items-center gap-2 text-base font-bold">
-          <SlidersHorizontal className="size-4 shrink-0 text-white/85" strokeWidth={1.75} aria-hidden="true" />
+          <Tuning4Icon className="size-4 shrink-0 text-white/85" aria-hidden="true" />
           {readOnly ? "สถานะอุปกรณ์" : "แผงควบคุม"}
         </h2>
         {/* WHY: the page header already says the link is down; here one quiet line says what it means for these switches. */}
@@ -267,7 +273,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
                       modeBusy ? "cursor-progress" : "cursor-pointer"
                     } ${pressed ? "bg-brand text-white" : "text-fg hover:bg-surface"}`}
                   >
-                    <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
                     {m.label}
                     {pressed && <span className="sr-only">(โหมดปัจจุบัน)</span>}
                   </button>
@@ -320,7 +326,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-warn-soft text-warn">
-              <TriangleAlert strokeWidth={1.75} />
+              <DangerTriangleIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>ตอนนี้อยู่โหมดอัตโนมัติ</AlertDialogTitle>
             <AlertDialogDescription>
@@ -345,7 +351,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-danger-soft text-danger">
-              <CircleAlert strokeWidth={1.75} />
+              <DangerCircleIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>เปิดสัญญาณเตือน?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -371,7 +377,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-danger-soft text-danger">
-              <CircleAlert strokeWidth={1.75} />
+              <DangerCircleIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>สลับเป็นโหมด OFF?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -397,7 +403,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-danger-soft text-danger">
-              <CircleAlert strokeWidth={1.75} />
+              <DangerCircleIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>ส่งคำสั่งไม่สำเร็จ</AlertDialogTitle>
             <AlertDialogDescription>{error}</AlertDialogDescription>

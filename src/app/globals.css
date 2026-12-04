@@ -42,7 +42,7 @@
   --color-tint-blue: #e8f0fb;
   --color-tint-sky: #e3f4fc;
 
-  --font-sans: var(--font-line-seed), system-ui, sans-serif;
+  --font-sans: var(--font-google-sans), system-ui, sans-serif;
 }
 
 @layer base {
@@ -232,62 +232,118 @@
   z-index: 10;
 }
 
-/* Leaflet: light popups and controls on the standard OSM tiles (no tile filter). */
-/* WHY: the .leaflet-container prefix beats leaflet.css, which loads without a layer and would win on equal specificity. */
-.leaflet-container {
+/* MapLibre (OpenMapTiles/OpenFreeMap style): canvas map + DOM pins + popups.
+   The canvas carries its own background from style.json; these rules only dress OUR controls. */
+.wg-map {
   background: var(--color-bg);
   font-family: var(--font-sans);
 }
-.leaflet-container .leaflet-popup-content-wrapper {
+
+/* Gate pin: a round state dot on a stem, with the gate name riding beside it.
+   Word+dot grammar — colour never carries the state alone, the aria-label names it. */
+.wg-pin {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.wg-pin-body {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 3px solid #142029;
+  box-shadow: 0 2px 8px rgb(20 32 41 / 0.25);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.wg-pin:hover .wg-pin-body {
+  transform: scale(1.12);
+}
+.wg-pin-on {
+  background: var(--color-on);
+}
+.wg-pin-off {
+  background: var(--color-off-soft);
+  border-color: var(--color-off);
+}
+.wg-pin-name {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+/* The popup floats: the one place a resting shadow is earned (per the elevation rules).
+   WHY scoped under .wg-map: MapLibre wraps my .wg-popup content in .maplibregl-popup-content
+   (the parent), so the styling targets the wrapper inside the map container. */
+.wg-map .maplibregl-popup-content {
   background: var(--color-surface);
   color: var(--color-fg);
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  /* a popup floats: the one place a resting shadow is earned */
   box-shadow: 0 4px 16px rgb(20 32 41 / 0.08);
+  padding: 12px;
+  font-family: var(--font-sans);
+  min-width: 160px;
 }
-.leaflet-container .leaflet-popup-tip {
-  background: var(--color-surface);
+.wg-map .maplibregl-popup-content button {
+  margin-top: 8px;
+  width: 100%;
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 12px;
+  transition: background var(--dur-fast) var(--ease-out);
 }
-.leaflet-container .leaflet-bar a {
-  background: var(--color-surface);
-  color: var(--color-fg);
-  border-color: var(--color-border);
+.wg-map .maplibregl-popup-content button:hover {
+  background: color-mix(in srgb, var(--color-accent) 85%, black);
 }
-.leaflet-container .leaflet-bar a:hover {
-  background: var(--color-surface-2);
-}
-.leaflet-container .leaflet-control-attribution {
-  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+.wg-map .maplibregl-popup-close-button {
   color: var(--color-muted);
+  font-size: 16px;
+  padding: 2px 6px;
 }
-.leaflet-container .leaflet-control-attribution a {
-  color: var(--color-accent);
+.maplibregl-ctrl-group {
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
 }
-.leaflet-container .leaflet-popup-close-button {
-  color: var(--color-muted);
+.maplibregl-ctrl-group button {
+  background: var(--color-surface) !important;
+  color: var(--color-fg) !important;
 }
-/* Popup open fade: leaflet.css only animates popups under .leaflet-fade-anim, which
-   fadeAnimation={false} (tile bug fix, WaterGateMap.tsx) removes — opacity + @starting-style
-   restores the open handoff without re-triggering the tile bug; close stays instant
-   (Leaflet removes the element). Opacity only: a transform here would fight Leaflet's own
-   translate3d positioning. Reduced motion: the global cap keeps it at a 120 ms fade. */
-.leaflet-container .leaflet-popup {
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-rule) !important;
+}
+.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent) !important;
+  color: var(--color-muted) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-accent) !important;
+}
+/* Popup open fade: opacity only — a transform would fight MapLibre's own translate3d positioning.
+   Reduced motion: the global cap keeps it at a 120 ms fade. */
+.wg-popup {
   transition: opacity var(--dur-base) var(--ease-out);
 }
 @starting-style {
-  .leaflet-container .leaflet-popup {
+  .wg-popup {
     opacity: 0;
   }
-}
-/* WHY: leaflet.css is unlayered, so its `.leaflet-container a { color: #0078A8 }` beats the
-   layered btn-primary utility and leaves blue-on-blue text in the popup button. This rule is
-   unlayered too and more specific, so it wins back the button's white text in every state. */
-.leaflet-container a.btn-primary,
-.leaflet-container a.btn-primary:hover,
-.leaflet-container a.btn-primary:focus-visible,
-.leaflet-container a.btn-primary:active {
-  color: #ffffff;
 }
 
 /* Honour the user's motion setting, gently: transform-based movement (rise, pop, shake, page enter)

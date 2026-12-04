@@ -6,7 +6,8 @@ docs
 e2e
 deploy
 db
-scripts
+scripts/*
+!scripts/copy-map-worker.mjs
 tests
 .env
 .env.*

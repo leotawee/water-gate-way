@@ -14,7 +14,8 @@ import {
   ResponsiveContainer,
   type TooltipValueType,
 } from "recharts";
-import { ChartLine, FileDown } from "lucide-react";
+import { ChartIcon } from "@solar-icons/react/linear/chart";
+import { FileDownloadIcon } from "@solar-icons/react/linear/file-download";
 import { Button } from "@/components/ui/button";
 import CardTitle from "@/components/CardTitle";
 import { useRedirectToLogin } from "@/hooks/useRedirectToLogin";
@@ -112,10 +113,10 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-col">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <CardTitle icon={ChartLine}>ประวัติ 24 ค่าล่าสุด</CardTitle>
+        <CardTitle icon={ChartIcon}>ประวัติ 24 ค่าล่าสุด</CardTitle>
         <Button variant="outline" size="sm" className="min-h-11" asChild>
           <a id="download-graph-data" href={`/api/water-level/download?gate=${encodeURIComponent(gateId)}`} download={`water_levels_${gateId}.csv`}>
-            <FileDown className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <FileDownloadIcon className="size-4" aria-hidden="true" />
             ดาวน์โหลด CSV
           </a>
         </Button>

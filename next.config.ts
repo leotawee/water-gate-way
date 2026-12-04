@@ -4,12 +4,14 @@ const isProd = process.env.NODE_ENV === "production";
 
 // TECH DEBT: 'unsafe-inline' for scripts (Next inlines bootstrap/RSC payload scripts) until a nonce-based CSP is wired.
 // WHY 'unsafe-eval' in dev only: React refresh / HMR evals code; never allowed in production.
-// WHY https://unpkg.com in img-src: WaterGateMap loads the Leaflet marker PNGs from unpkg.
-// Fix: vendor them into /public and drop this host.
+// WHY tiles.openfreemap.org: MapLibre fetches vector tiles, glyphs and sprites from it (connect-src, img-src).
+// WHY blob: in worker-src/img-src: MapLibre can spawn blob workers and decode tiles/sprites to blob images.
+const tiles = "https://tiles.openfreemap.org";
 const csp = [
   "default-src 'self'",
-  "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
-  "connect-src 'self'",
+  `img-src 'self' data: blob: ${tiles}`,
+  `connect-src 'self' ${tiles}`,
+  "worker-src 'self' blob:",
   "media-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,

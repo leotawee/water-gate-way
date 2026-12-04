@@ -10,7 +10,8 @@
 // logic is a small worker on the droplet (subscribe the person topic, publish A1/A0, keep the
 // override in the DB) or on the Pi itself.
 import { useEffect, useRef, useState } from "react";
-import { BellRing, Hand } from "lucide-react";
+import { BellRingIcon } from "@solar-icons/react/linear/bell-ring";
+import { HandIcon } from "@solar-icons/react/linear/hand";
 import StatePill from "@/components/StatePill";
 import type { Command } from "@/lib/control/commands";
 
@@ -134,7 +135,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-(--dur-base) ${triggered ? "bg-danger-soft text-danger" : "bg-off-soft text-off"}`}>
-            <BellRing className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            <BellRingIcon className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="truncate text-base font-bold text-fg">AI Alarm</p>
@@ -149,7 +150,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
               onClick={silence}
               className="inline-flex min-h-11 w-full min-w-20 items-center justify-center gap-1.5 rounded-xl border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto"
             >
-              <Hand className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <HandIcon className="size-4" aria-hidden="true" />
               ปิดชั่วคราว
             </button>
             {silenced && (

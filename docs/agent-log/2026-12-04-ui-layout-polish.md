@@ -1,0 +1,48 @@
+# 2026-12-04 — UI layout polish (impeccable audit round)
+
+Three glm-5.3-flash sub-agents audited dashboard/map, admin, and auth surfaces (read-only brief;
+the admin agent also live-verified against a throwaway Postgres it started and removed itself).
+18 files changed per the synthesized findings; verified desktop+mobile in a real browser.
+
+## Highlights
+
+- Admin P1: filter selects rendered blank labels (Radix SelectValue only resolves portaled items
+  on first open) — label rendered explicitly; phone filter fields got wrapping floors (13–63px
+  before); dialogs got max-h + internal scroll (gate config clipped off-viewport).
+- Gates list: exception-only badges — dropped the repeated "ยังไม่ติดตั้ง" pill and the orphaned
+  "ซ่อนอยู่" pill on phones.
+- Auth P1: login/register errors moved from a programmatic AlertDialog to inline role=alert
+  banners (the dialog returned focus to document.body, breaking keyboard flow). BEHAVIOUR CHANGE.
+- Chrome P1: AppHeader h-14, nav/logout 44px; hover gated to pointer-fine; duration-150 → tokens.
+- Map CTA moved above Leaflet attribution (overlap:false measured); NoDevice dashboard keeps the
+  brand header; water-panel chart stretches; two-tier gutters.
+
+## Dead ends (do not repeat)
+
+- **Hover-band grep chase:** three greps hunting the production screenshot's "hover band" found
+  nothing — the list has no hover rule. The audit agent later measured computed rgba(0,0,0,0):
+  not reproducible; almost certainly a frame captured mid entrance-animation. Verify in the
+  browser FIRST when a report has no code mechanism.
+- **Nested <p>:** my first ProfileForm edit put role=alert <p> elements inside the hint <p> —
+  invalid HTML, hydration risk. Caught on read-back; restructured to sibling elements.
+- **Edit tool ate a newline:** removing the trailing brace line in FilterForm collapsed
+  `}) {` and `const ref` onto one line; typecheck would have caught it late — read-back saved it.
+- **AdminNav `short` typing:** adding `short` only to the last tab made `tab.short ?? tab.label`
+  narrow the fallback to `never`. Fixed by giving every tab both fields and rendering two spans.
+- **Push rejected — diverged main:** the earlier CI-fix push went origin-side from a worktree, so
+  this checkout never saw it; my UI commit diverged. Cherry-picked onto origin/main in a private
+  worktree and pushed from there; then ff-sync of the main checkout was itself policy-blocked.
+  LOCAL CHECKOUT still needs `git pull --rebase origin main` (policy blocks HEAD moves here).
+
+## Summary
+
+- Changed: 18 files (see commit 13c0f86 locally / 1c2820d on origin).
+- Not changed (audit follow-ups, out of layout scope): profile change-password + remembered-device
+  revoke, admin/loading.tsx per-route skeletons, UserConfigDialog footer standardization.
+- Checks: typecheck ✓ eslint ✓ vitest 494/494 ✓ impeccable detector [] ✓ live screenshots ✓.
+
+## Summary (icons, font, map)
+
+- Changed: lucide -> Solar icons; LINESeed -> Google Sans; Leaflet -> MapLibre + OpenFreeMap (Thailand-clamped); CSP; worker copy script; eslint/docker ignores.
+- Not browser-verified: tap-to-place, draggable pin, popup button, pin-click navigation.
+- Dead ends: popup CSS selector scoped the wrong way; maplibre worker URL unset in picker; CSP connect-src blocked tiles.

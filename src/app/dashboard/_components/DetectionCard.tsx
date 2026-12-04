@@ -1,4 +1,4 @@
-import { ScanEye } from "lucide-react";
+import { EyeScanIcon } from "@solar-icons/react/linear/eye-scan";
 import CardTitle from "@/components/CardTitle";
 import StatePill from "@/components/StatePill";
 
@@ -16,7 +16,7 @@ export default function DetectionCard({ personCount, live = true }: { personCoun
     >
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 space-y-2">
-          <CardTitle id="detection-heading" icon={ScanEye}>
+          <CardTitle id="detection-heading" icon={EyeScanIcon}>
             การตรวจจับคน (AI)
           </CardTitle>
           <div role="status">

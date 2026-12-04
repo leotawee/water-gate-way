@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { LogOut, CircleAlert } from "lucide-react";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
+import { LogoutIcon } from "@solar-icons/react/linear/logout";
 import { signOut } from "@/app/login/actions";
 import {
   AlertDialog,
@@ -40,7 +41,7 @@ export default function LogoutButton({ className, labelClassName }: Props) {
           onClick={() => setAsk(true)}
           className={"cursor-pointer " + (className ?? "")}
         >
-          <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <LogoutIcon className="size-4" aria-hidden="true" />
           <span className={labelClassName}>ออกจากระบบ</span>
         </button>
       </form>
@@ -53,7 +54,7 @@ export default function LogoutButton({ className, labelClassName }: Props) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-danger-soft text-danger">
-              <CircleAlert strokeWidth={1.75} />
+              <DangerCircleIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>ออกจากระบบ?</AlertDialogTitle>
             <AlertDialogDescription>

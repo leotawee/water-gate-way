@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MapPinPlus } from "lucide-react";
+import { MapPointAddIcon } from "@solar-icons/react/linear/map-point-add";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,11 +27,11 @@ export default function CreateGateDialog({
       <DialogTrigger asChild>
         {variant === "icon" ? (
           <Button variant="outline" size="icon" aria-label="เพิ่มประตูน้ำใหม่" title="เพิ่มประตูน้ำ">
-            <MapPinPlus strokeWidth={1.75} aria-hidden="true" />
+            <MapPointAddIcon aria-hidden="true" />
           </Button>
         ) : (
           <Button className="gap-2">
-            <MapPinPlus strokeWidth={1.75} aria-hidden="true" />
+            <MapPointAddIcon aria-hidden="true" />
             เพิ่มประตูน้ำแรก
           </Button>
         )}
@@ -40,7 +40,7 @@ export default function CreateGateDialog({
         <DialogHeader>
           <div className="flex items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-blue text-accent">
-              <MapPinPlus className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              <MapPointAddIcon className="size-5" aria-hidden="true" />
             </span>
             <DialogTitle>เพิ่มประตูน้ำ</DialogTitle>
           </div>

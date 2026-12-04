@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Zap } from "lucide-react";
+import { BoltIcon } from "@solar-icons/react/linear/bolt";
 import CardTitle from "@/components/CardTitle";
 import type { GateStatus } from "@/lib/telemetry/parseStatus";
 import { NO_CURRENT_HOLD_MS, noCurrentWhilePumpOn } from "./noCurrent";
@@ -49,7 +49,7 @@ export default function ElectricCard({
   const c = live ? "text-fg" : "text-muted";
   return (
     <section aria-labelledby="electric-heading">
-      <CardTitle id="electric-heading" icon={Zap}>
+      <CardTitle id="electric-heading" icon={BoltIcon}>
         ไฟฟ้า (PZEM)
       </CardTitle>
       <dl className="mt-3 space-y-2">

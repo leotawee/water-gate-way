@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { UserPlusIcon } from "@solar-icons/react/linear/user-plus";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,14 +24,14 @@ export default function CreateUserDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="icon" aria-label="สร้างผู้ใช้ใหม่" title="สร้างผู้ใช้ใหม่">
-          <UserPlus strokeWidth={1.75} aria-hidden="true" />
+          <UserPlusIcon aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent className="w-[min(26rem,calc(100vw-2rem))] sm:max-w-[26rem]">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-blue text-accent">
-              <UserPlus className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              <UserPlusIcon className="size-5" aria-hidden="true" />
             </span>
             <DialogTitle>สร้างผู้ใช้</DialogTitle>
           </div>

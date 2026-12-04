@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
-import { CircleAlert, LocateFixed } from "lucide-react";
+import { CompassIcon } from "@solar-icons/react/linear/compass";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -117,14 +118,14 @@ export default function GateLocationPicker({ lat, lng }: { lat?: number; lng?: n
           />
         </div>
         <Button type="button" variant="outline" onClick={useHere} disabled={locating} className="gap-2">
-          <LocateFixed className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <CompassIcon className="size-4" aria-hidden="true" />
           {locating ? "กำลังหาตำแหน่ง…" : "ใช้ตำแหน่งปัจจุบัน"}
         </Button>
       </div>
 
       {geoError && (
         <p role="alert" className="flex items-center gap-1.5 text-sm text-warn">
-          <CircleAlert className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />
           {geoError}
         </p>
       )}

@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Droplets, ShieldCheck } from "lucide-react";
+import { ArrowLeftIcon } from "@solar-icons/react/linear/arrow-left";
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
+import { WaterdropIcon } from "@solar-icons/react/linear/waterdrop";
 import { BrandMark } from "@/components/AppHeader";
 import LogoutButton from "@/components/LogoutButton";
 import { useGateStatus } from "@/hooks/useGateStatus";
@@ -17,7 +19,6 @@ import WaterLevelChart from "./_components/WaterLevelChart";
 import DetectionCard from "./_components/DetectionCard";
 import ControlPanel from "./_components/ControlPanel";
 import LevelGauge, { formatReceived } from "./_components/LevelGauge";
-import StatePill from "@/components/StatePill";
 import CardTitle from "@/components/CardTitle";
 import { Button } from "@/components/ui/button";
 
@@ -113,7 +114,7 @@ function DashboardHeader({
               href="/"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
             >
-              <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeftIcon className="size-4" aria-hidden="true" />
               แผนที่
             </Link>
             {isAdmin && (
@@ -121,7 +122,7 @@ function DashboardHeader({
                 href="/admin"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
               >
-                <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                <ShieldCheckIcon className="size-4" aria-hidden="true" />
                 ผู้ดูแลระบบ
               </Link>
             )}
@@ -200,7 +201,7 @@ function LiveDashboard({ gate, role }: Props) {
               aria-labelledby="water-level-heading"
               className={`${TILE} flex flex-1 flex-col sm:p-6`}
             >
-              <CardTitle id="water-level-heading" as="h2" icon={Droplets} className="mb-4 text-base">
+              <CardTitle id="water-level-heading" as="h2" icon={WaterdropIcon} className="mb-4 text-base">
                 ระดับน้ำ
               </CardTitle>
               <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
