@@ -27,20 +27,20 @@ export default function GateFields({
   const id = (field: string) => `${uid}-${field}`;
 
   return (
-    <>
-      <div className="grid gap-1.5">
+    <div className="grid gap-4 lg:grid-cols-2 lg:gap-x-6">
+      <div className="grid gap-1.5 lg:col-start-2">
         <Label htmlFor={id("name")}>
           ชื่อ <RequiredMark />
         </Label>
         <Input id={id("name")} name="name" required maxLength={100} defaultValue={name} />
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid gap-1.5 lg:col-start-2">
         <Label htmlFor={id("location")}>ที่ตั้ง</Label>
         <Input id={id("location")} name="location" maxLength={200} defaultValue={location} />
       </div>
       {/* WHY no `required` here: GateLocationPicker owns the two real lat/lng inputs and their validation. */}
       <GateLocationPicker lat={lat} lng={lng} />
-      <div className="grid gap-1">
+      <div className="grid gap-1 lg:col-start-2">
         <label className="flex min-h-11 items-center gap-2 text-sm font-bold text-fg">
           <input name="hasDevice" type="checkbox" defaultChecked={hasDevice} className="size-4 accent-fg" />
           มีอุปกรณ์ติดตั้งแล้ว
@@ -49,6 +49,6 @@ export default function GateFields({
           ติ๊กเมื่อบอร์ด STM32 และกล้องพร้อมใช้ — เปิดแล้วหน้า dashboard ของประตูนี้จะแสดงข้อมูลสดและปุ่มควบคุม
         </p>
       </div>
-    </>
+    </div>
   );
 }

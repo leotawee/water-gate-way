@@ -2,11 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon } from "@solar-icons/react/linear/arrow-left";
-import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
 import { WaterdropIcon } from "@solar-icons/react/linear/waterdrop";
-import { BrandMark } from "@/components/AppHeader";
-import LogoutButton from "@/components/LogoutButton";
+import AppHeader from "@/components/AppHeader";
 import { useGateStatus } from "@/hooks/useGateStatus";
 import { isStale } from "@/lib/telemetry/stale";
 import type { Gate } from "@/lib/gates";
@@ -43,98 +40,47 @@ const clock = new Intl.DateTimeFormat("th-TH", {
   hour12: false,
 });
 
-/** The customer's draft: a coloured bar with the way back, the gate, its link state and a clock.
+/** Gate title row under the shared AppHeader: the h1 is the gate, then its link state and a clock.
  *  WHY: the link state here is `stale` (telemetry age), never the page's own connection, so a dead feed cannot read ONLINE.
- *  The h1 is the gate; the product name is the mark beside it. */
-function DashboardHeader({
+ *  `status` overrides the pill — used by NoDevice, where "online" would be a lie. */
+function TitleRow({
   gate,
-  isAdmin,
   stale,
   now,
   status,
 }: {
   gate: Gate;
-  isAdmin: boolean;
   stale: boolean;
   now: number | null;
-  /** Overrides the telemetry link pill — used by NoDevice, where "online" would be a lie. */
   status?: ReactNode;
 }) {
   return (
-    <header className="bg-brand text-white">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[1100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-surface focus:px-3 focus:text-sm focus:font-bold focus:text-fg"
-      >
-        ข้ามไปยังเนื้อหา
-      </a>
-      <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white">
-            <BrandMark className="size-7" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold sm:text-2xl">
-              {gate.name}
-            </h1>
-            <p className="truncate text-sm text-white/80">
-              ระบบติดตามประตูน้ำแบบเรียลไทม์
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {status ?? (
-            stale ? (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0 flex-1 basis-56">
+        <h1 className="truncate text-xl font-bold text-fg sm:text-2xl">{gate.name}</h1>
+        <p className="truncate text-sm text-muted">ระบบติดตามประตูน้ำแบบเรียลไทม์</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {status ??
+          (stale ? (
             <span className="pill bg-danger-soft text-danger">
-              <span
-                className="size-2 rounded-full bg-danger"
-                aria-hidden="true"
-              />
+              <span className="size-2 rounded-full bg-danger" aria-hidden="true" />
               ขาดการเชื่อมต่อ
             </span>
           ) : (
-            <span className="pill bg-white text-on">
+            <span className="pill bg-on-soft text-on">
               <span className="size-2 rounded-full bg-on" aria-hidden="true" />
               ออนไลน์
             </span>
-          )
-          )}
-          <span
-            className="min-w-[5.5rem] rounded-xl bg-white/15 px-3 py-2 text-center text-sm font-bold tabular-nums"
-            aria-label="เวลาปัจจุบัน"
-          >
-            {now === null ? "--:--:--" : clock.format(now)}
-          </span>
-          {/* WHY: all navigation reads as ONE navbar segment on the right — แผนที่, ผู้ดูแลระบบ,
-              ออกจากระบบ are siblings, so they share one surface, one height, one gap. The left side
-              stays identity-only (brand + gate name). */}
-          <div className="flex items-center gap-1 rounded-xl bg-white/10 p-1">
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
-            >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
-              แผนที่
-            </Link>
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
-              >
-                <ShieldCheckIcon className="size-4" aria-hidden="true" />
-                ผู้ดูแลระบบ
-              </Link>
-            )}
-            <LogoutButton
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-white transition-colors duration-(--dur-base) pointer-fine:hover:bg-white/15"
-              /* WHY: icon-only on a phone so pill, clock and both links fit one row; the word stays for screen readers. */
-              labelClassName="sr-only sm:not-sr-only"
-            />
-          </div>
-        </div>
+          ))}
+        <span
+          className="min-w-[5.5rem] rounded-xl bg-surface-2 px-3 py-2 text-center text-sm font-bold text-fg tabular-nums"
+          aria-label="เวลาปัจจุบัน"
+        >
+          {now === null ? "--:--:--" : clock.format(now)}
+        </span>
       </div>
-    </header>
+    </div>
   );
 }
 
@@ -150,16 +96,12 @@ function LiveDashboard({ gate, role }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <DashboardHeader
-        gate={gate}
-        isAdmin={role === "admin"}
-        stale={stale}
-        now={now}
-      />
+      <AppHeader active={null} isAdmin={role === "admin"} />
       <main
         id="main"
         className="stagger mx-auto w-full max-w-[1680px] flex-1 space-y-6 px-4 pt-6 pb-12 sm:px-6 lg:px-8"
       >
+        <TitleRow gate={gate} stale={stale} now={now} />
         {/* WHY: the time is the telemetry's own receivedAt, never the wall clock, so a dead feed cannot look fresh. */}
         <p className="text-sm text-muted tabular-nums">
           {received
@@ -237,42 +179,35 @@ function NoDevice({ gate, role }: { gate: Gate; role: SessionUser["role"] }) {
   const now = useNow();
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      {/* WHY the same brand header as LiveDashboard: switching a gate to "มีอุปกรณ์" must not swap
+      {/* WHY the same AppHeader as LiveDashboard: switching a gate to "มีอุปกรณ์" must not swap
           the page's whole chrome — pre-install and live read as one surface. The pill says what IS
           true here (not installed); telemetry never flows, so "online" would be a lie. */}
-      <DashboardHeader
-        gate={gate}
-        isAdmin={role === "admin"}
-        stale
-        now={now}
-        status={
-          <span className="pill bg-white/15 text-white/80">
-            <span className="size-2 rounded-full border border-white/60" aria-hidden="true" />
-            ยังไม่ติดตั้งอุปกรณ์
-          </span>
-        }
-      />
+      <AppHeader active={null} isAdmin={role === "admin"} />
       <main
         id="main"
-        className="stagger mx-auto w-full max-w-[1680px] flex-1 space-y-6 px-4 pt-6 pb-12 sm:px-6 lg:px-8"
+        className="stagger mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 py-10 sm:px-6"
       >
-        <div>
-          <p className="mt-1 flex items-center gap-3 text-sm text-muted">
-            <span className="tabular-nums">
-              พิกัด {gate.lat.toFixed(4)}, {gate.lng.toFixed(4)}
+        <TitleRow
+          gate={gate}
+          stale
+          now={now}
+          status={
+            <span className="pill bg-surface-2 text-muted">
+              <span className="size-2 rounded-full border border-muted" aria-hidden="true" />
+              ยังไม่ติดตั้งอุปกรณ์
             </span>
-          </p>
-        </div>
-        <section className="max-w-2xl rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-base font-bold text-fg">
-            ประตูนี้ยังไม่มีเซนเซอร์หรือกล้อง
-          </h2>
-          <p className="mt-2 text-sm text-fg">
-            เมื่อติดตั้งบอร์ด STM32 และกล้องแล้ว ผู้ดูแลระบบเปิด
-            &ldquo;มีอุปกรณ์&rdquo; ในหน้าจัดการประตูน้ำ หน้านี้จะแสดงระดับน้ำ
+          }
+        />
+        <section className="rounded-2xl border border-border bg-surface p-6 text-center sm:p-8">
+          <h2 className="text-base font-bold text-fg">ประตูนี้ยังไม่มีเซนเซอร์หรือกล้อง</h2>
+          <p className="mx-auto mt-2 max-w-prose text-sm text-fg">
+            เมื่อติดตั้งบอร์ด STM32 และกล้องแล้ว ผู้ดูแลระบบเปิด &ldquo;มีอุปกรณ์&rdquo; ในหน้าจัดการประตูน้ำ หน้านี้จะแสดงระดับน้ำ
             ปุ่มควบคุม และกล้องสด
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
+          <p className="mt-3 text-sm text-muted tabular-nums">
+            พิกัด {gate.lat.toFixed(4)}, {gate.lng.toFixed(4)}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Button variant="outline" asChild>
               <Link href="/">กลับไปแผนที่</Link>
             </Button>

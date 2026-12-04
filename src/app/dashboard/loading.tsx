@@ -1,4 +1,4 @@
-/* Skeleton of the live dashboard's REAL shape (navy header, receivedAt line, camera strip,
+/* Skeleton of the live dashboard's REAL shape (AppHeader, title row, receivedAt line, camera strip,
    AI count + instrument tiles, water panel, 420px control rail) so the streamed
    content swaps in without a layout jump. Flat static blocks: no shimmer, no animation. */
 const block = "rounded bg-surface-2";
@@ -8,22 +8,22 @@ export default function Loading() {
     <div role="status" aria-busy="true" className="flex min-h-dvh flex-col bg-bg">
       <span className="sr-only">กำลังโหลด</span>
 
-      {/* Navy dashboard header (DashboardHeader's shape, not the white AppHeader) */}
-      <header className="bg-brand px-4 py-3 sm:px-6">
-        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-3">
-          <div className={`${block} h-6 w-16 bg-white/15`} />
-          <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-            <div className="size-11 shrink-0 rounded-xl bg-white/15" />
-            <div className="min-w-0 space-y-1.5">
-              <div className={`${block} h-5 w-40 bg-white/15`} />
-              <div className={`${block} h-3 w-28 bg-white/15`} />
-            </div>
-          </div>
-          <div className={`${block} h-6 w-24 bg-white/15`} />
-        </div>
+      {/* White AppHeader (the shared chrome) */}
+      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
+        <div className={`${block} h-6 w-32`} />
+        <div className={`${block} h-6 w-40`} />
       </header>
 
       <main className="mx-auto w-full max-w-[1680px] flex-1 space-y-6 px-4 pt-6 pb-12 sm:px-6 lg:px-8">
+        {/* Title row: gate name + link pill + clock */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className={`${block} h-6 w-48`} />
+            <div className={`${block} h-3 w-36`} />
+          </div>
+          <div className={`${block} h-8 w-40`} />
+        </div>
+
         {/* receivedAt line */}
         <div className={`${block} h-4 w-60`} />
 

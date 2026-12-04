@@ -36,7 +36,7 @@ export default function CreateGateDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="w-[min(26rem,calc(100vw-2rem))] sm:max-w-[26rem]">
+      <DialogContent className="w-[min(60rem,calc(100vw-2rem))] sm:max-w-[60rem]">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint-blue text-accent">
@@ -56,9 +56,11 @@ export default function CreateGateDialog({
         >
           <GateIdField suggested={suggestedNumber} />
           <GateFields />
-          <Button type="submit" className="mt-1 w-full">
-            เพิ่มประตูน้ำ
-          </Button>
+          <div className="flex justify-end border-t border-border pt-4">
+            <Button type="submit" className="w-full sm:w-auto sm:min-w-44">
+              เพิ่มประตูน้ำ
+            </Button>
+          </div>
         </ActionForm>
       </DialogContent>
     </Dialog>
@@ -73,7 +75,7 @@ function GateIdField({ suggested }: { suggested?: number }) {
   const numValid = /^[0-9]{1,4}$/.test(num) && num !== "0";
 
   return (
-          <div className="grid gap-1.5">
+          <div className="grid gap-1.5 sm:max-w-sm">
             <Label htmlFor="create-gate-number">
               รหัส <RequiredMark />
             </Label>
