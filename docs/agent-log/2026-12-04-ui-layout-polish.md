@@ -101,3 +101,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** advisor — public.-qualified lookup would never resolve on the droplet (search_path=wgw,public), and a DB hiccup must not break /login.
 - **Result:** tsc/eslint clean, 505 tests pass.
 - **Lesson:** resolve objects the same way the app's own queries do — mirror the deployment's search_path, don't assume public.
+
+## [21:45] Branded HTML reset email
+
+- **Action:** mail.ts accepts html; forgot action builds a table+inline-style email (brand colors, logo, CTA button, plain-link fallback, charset) — Gmail strips <style>/external CSS.
+- **Why:** Leo showed the plain-text email in Gmail and asked to decorate it.
+- **Result:** previewed in browser (fixed a missing charset that garbled Thai), tsc/eslint clean, 505 tests.
+- **Lesson:** the first preview render caught the mojibake — always render the artifact, never ship markup unseen.

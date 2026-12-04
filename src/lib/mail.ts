@@ -2,9 +2,9 @@ import "server-only";
 
 // ADR-002: Resend called as a plain fetch — no SDK. Without RESEND_API_KEY the app answers
 // reset requests identically but sends nothing (email delivery is an ops concern, not behavior).
-export type MailInput = { to: string; subject: string; text: string };
+export type MailInput = { to: string; subject: string; text: string; html?: string };
 
-export async function sendMail({ to, subject, text }: MailInput): Promise<boolean> {
+export async function sendMail({ to, subject, text, html }: MailInput): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM ?? "Water Gate Way <noreply@hyxc.io>";
   if (!key) {
@@ -14,7 +14,7 @@ export async function sendMail({ to, subject, text }: MailInput): Promise<boolea
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ from, to: [to], subject, text }),
+    body: JSON.stringify(html ? { from, to: [to], subject, text, html } : { from, to: [to], subject, text }),
   });
   if (!res.ok) console.error("[mail] send failed:", res.status);
   return res.ok;
