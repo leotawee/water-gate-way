@@ -96,7 +96,7 @@ function LiveDashboard({ gate, role }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <AppHeader active={null} isAdmin={role === "admin"} />
+      <AppHeader active={null} role={role} />
       <main
         id="main"
         className="stagger mx-auto w-full max-w-[1680px] flex-1 space-y-6 px-4 pt-6 pb-12 sm:px-6 lg:px-8"
@@ -182,7 +182,7 @@ function NoDevice({ gate, role }: { gate: Gate; role: SessionUser["role"] }) {
       {/* WHY the same AppHeader as LiveDashboard: switching a gate to "มีอุปกรณ์" must not swap
           the page's whole chrome — pre-install and live read as one surface. The pill says what IS
           true here (not installed); telemetry never flows, so "online" would be a lie. */}
-      <AppHeader active={null} isAdmin={role === "admin"} />
+      <AppHeader active={null} role={role} />
       <main
         id="main"
         className="stagger mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 py-10 sm:px-6"

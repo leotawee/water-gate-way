@@ -62,3 +62,11 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Result:** tsc + eslint clean, 494 tests pass; picker zoom verified (button + wheel); users list verified in browser.
 - **Dead end:** disabled rotation on the main map too, reverted: no repro of a main-map zoom failure, so the change was untied to any observed bug.
 - **Lesson:** grep the whole repo (and every migration) before claiming a field does not exist; I first missed migration 004.
+
+## [17:55] /contacts page for operators and admins
+
+- **Action:** dal.ts (requireRolePage; requireOperatorPage), lib/contacts.ts, app/contacts/page.tsx, AppHeader (`role` replaces `isAdmin`, Contacts link for operator/admin), 5 call sites, dal.test.ts.
+- **Why:** Leo: admins and operators must be able to reach each other; /admin is admin-only so operators saw nothing.
+- **Result:** tsc + eslint clean, 496 tests (viewer -> notFound, operator/admin allowed); browser: operator sees list at 390px, viewer gets 404 with no data and no nav link. Selects only name, role, phone, LINE (no email, no disabled users).
+- **Known gap:** the route's <title> still reads "ติดต่อเจ้าหน้าที่" on the viewer's 404 (metadata resolves before the guard); minor existence hint.
+- **Lesson:** replacing a boolean prop with the role keeps one source of truth for what each nav link needs.

@@ -2,14 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Icon } from "@solar-icons/react/lib/types";
 import { MapIcon } from "@solar-icons/react/linear/map";
+import { PhoneIcon } from "@solar-icons/react/linear/phone";
 import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
+import type { SessionUser } from "@/lib/auth/session";
 import LogoutButton from "@/components/LogoutButton";
 
 interface AppHeaderProps {
   /** Which top-level section is open; that nav item is marked. Null on a gate's dashboard. */
-  active: "map" | "admin" | null;
-  /** Shows the Admin link. The admin pages re-check the role themselves. */
-  isAdmin: boolean;
+  active: "map" | "contacts" | "admin" | null;
+  /** Gates the links: contacts for operator and admin, Admin for admin. The pages re-check the role themselves. */
+  role: SessionUser["role"];
 }
 
 /** The product mark (public/logo-mark.png). Decorative: the product name always sits next to it as text. */
@@ -25,7 +27,7 @@ export function Wordmark({ className = "h-16 w-auto" }: { className?: string }) 
 // WHY: no "use client"; it has no state, only links and a server-action form, so the client dashboard
 // can import it too (the server action reference crosses the boundary like any import).
 // WHY: the product name is not an h1; each page owns its one h1.
-export default function AppHeader({ active, isAdmin }: AppHeaderProps) {
+export default function AppHeader({ active, role }: AppHeaderProps) {
   return (
     <header className="z-[1000] flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
       {/* Visually hidden until focused; the global :focus-visible outline gives it the accent ring. */}
@@ -46,7 +48,12 @@ export default function AppHeader({ active, isAdmin }: AppHeaderProps) {
           <NavItem href="/" icon={MapIcon} current={active === "map"}>
             แผนที่
           </NavItem>
-          {isAdmin && (
+          {role !== "viewer" && (
+            <NavItem href="/contacts" icon={PhoneIcon} current={active === "contacts"}>
+              ติดต่อ
+            </NavItem>
+          )}
+          {role === "admin" && (
             <NavItem href="/admin" icon={ShieldCheckIcon} current={active === "admin"}>
               ผู้ดูแลระบบ
             </NavItem>
