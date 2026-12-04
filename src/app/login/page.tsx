@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/AppHeader";
+import { db } from "@/lib/db";
 import { googleConfig } from "@/lib/auth/google";
 import { REMEMBER_COOKIE } from "@/lib/auth/remember";
 import { SESSION_COOKIE } from "@/lib/auth/session";
@@ -16,6 +17,18 @@ export default async function LoginPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { next, google, reset, r } = await searchParams;
+  // ADR-002: show "ลืมรหัสผ่าน?" only when the whole path works — key set AND the table exists.
+  // WHY unqualified to_regclass: production migrations run with search_path=wgw,public (deploy README),
+  // so a public.-qualified name would never resolve there. WHY try/catch: a DB hiccup must not
+  // take /login down — the failure mode is a hidden link, which is safe.
+  let resetReady = false;
+  try {
+    resetReady =
+      !!process.env.RESEND_API_KEY &&
+      !!(await db.query("select to_regclass('password_resets') as t")).rows[0]?.t;
+  } catch {
+    resetReady = false;
+  }
   // WHY: a remember cookie with r != 0 should be redeemed, not show the form; r=0 marks a failed restore.
   // A live session cookie means the visitor is already in, so nothing is redeemed (no pointless rotation).
   const jar = await cookies();
@@ -72,9 +85,11 @@ export default async function LoginPage({
 
         </div>
         <p className="mt-4 text-sm text-muted">
-          <Link href="/forgot-password" className="font-bold text-fg underline underline-offset-2 hover:no-underline">
-            ลืมรหัสผ่าน?
-          </Link>{" "}
+          {resetReady && (
+            <Link href="/forgot-password" className="font-bold text-fg underline underline-offset-2 hover:no-underline">
+              ลืมรหัสผ่าน?
+            </Link>
+          )}{" "}
           {/* ADR-001: self sign-up is closed; the way in is an admin-created account. */}
           ยังไม่มีบัญชี? ติดต่อผู้ดูแลระบบของคุณ
         </p>

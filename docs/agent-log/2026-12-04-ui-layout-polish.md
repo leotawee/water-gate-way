@@ -94,3 +94,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** advisor findings — RETURNING-style timing leak, READ COMMITTED double-spend, wrong error message on short password, fake-token-only browser test.
 - **Result:** 505 tests; e2e: seeded token -> reset -> /login?reset=1 -> login with new password OK -> same link refused. Cleanup done.
 - **Lesson:** RETURNING on the *target* row locks it; when the guard lives in a JOINed table, make the guarded row the UPDATE target.
+
+## [21:20] Forgot link gated on full readiness
+
+- **Action:** login/page.tsx — "ลืมรหัสผ่าน?" renders only when RESEND_API_KEY is set AND to_regclass('password_resets') exists (unqualified, try/catch -> hidden).
+- **Why:** advisor — public.-qualified lookup would never resolve on the droplet (search_path=wgw,public), and a DB hiccup must not break /login.
+- **Result:** tsc/eslint clean, 505 tests pass.
+- **Lesson:** resolve objects the same way the app's own queries do — mirror the deployment's search_path, don't assume public.
