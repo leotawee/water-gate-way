@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/AppHeader";
+import { db } from "@/lib/db";
 import { googleConfig } from "@/lib/auth/google";
 import { REMEMBER_COOKIE } from "@/lib/auth/remember";
 import { SESSION_COOKIE } from "@/lib/auth/session";
@@ -14,7 +16,19 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { next, google, r } = await searchParams;
+  const { next, google, reset, r } = await searchParams;
+  // ADR-002: show "ลืมรหัสผ่าน?" only when the whole path works — key set AND the table exists.
+  // WHY unqualified to_regclass: production migrations run with search_path=wgw,public (deploy README),
+  // so a public.-qualified name would never resolve there. WHY try/catch: a DB hiccup must not
+  // take /login down — the failure mode is a hidden link, which is safe.
+  let resetReady = false;
+  try {
+    resetReady =
+      !!process.env.RESEND_API_KEY &&
+      !!(await db.query("select to_regclass('password_resets') as t")).rows[0]?.t;
+  } catch {
+    resetReady = false;
+  }
   // WHY: a remember cookie with r != 0 should be redeemed, not show the form; r=0 marks a failed restore.
   // A live session cookie means the visitor is already in, so nothing is redeemed (no pointless rotation).
   const jar = await cookies();
@@ -32,6 +46,11 @@ export default async function LoginPage({
         <div className="mt-6 rounded-lg border border-border bg-surface p-6">
           <h2 className="mb-5 text-base font-bold text-fg">เข้าสู่ระบบ</h2>
           {/* WHY: the same notice for a new account and an existing email, so it reveals nothing. */}
+          {reset === "1" && (
+            <p role="status" className="anim-rise-in mb-5 rounded-md bg-on-soft px-3 py-2 text-sm text-on">
+              ตั้งรหัสผ่านใหม่แล้ว เข้าสู่ระบบด้วยรหัสผ่านใหม่ได้เลย
+            </p>
+          )}
           {google && (
             <p role="status" className="anim-rise-in mb-5 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
               {google === "429" ? "พยายามบ่อยเกินไป ลองอีกครั้งในอีกสักครู่" : "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองอีกครั้ง"}
@@ -65,9 +84,14 @@ export default async function LoginPage({
           })()}
 
         </div>
-        {/* ADR-001: self sign-up is closed; the way in is an admin-created account. */}
         <p className="mt-4 text-sm text-muted">
-          ลืมรหัสผ่านหรือยังไม่มีบัญชี? ติดต่อผู้ดูแลระบบของคุณ
+          {resetReady && (
+            <Link href="/forgot-password" className="font-bold text-fg underline underline-offset-2 hover:no-underline">
+              ลืมรหัสผ่าน?
+            </Link>
+          )}{" "}
+          {/* ADR-001: self sign-up is closed; the way in is an admin-created account. */}
+          ยังไม่มีบัญชี? ติดต่อผู้ดูแลระบบของคุณ
         </p>
       </div>
     </main>

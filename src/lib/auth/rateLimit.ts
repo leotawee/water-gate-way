@@ -40,3 +40,7 @@ export const webrtcByUser = createRateLimiter({ limit: 60, windowMs: 60_000 });
 export const restoreByIp = createRateLimiter({ limit: 30, windowMs: 15 * 60_000 });
 // ADR-001: the OAuth start and callback are unauthenticated; same shape as the login limiters.
 export const googleByIp = createRateLimiter({ limit: 30, windowMs: 15 * 60_000 });
+// ADR-002: reset requests and consumes are unauthenticated; per-(ip,email) on the request side
+// avoids the plain-email lockout-DOS the login audit found.
+export const forgotByIp = createRateLimiter({ limit: 10, windowMs: 15 * 60_000 });
+export const forgotByEmailIp = createRateLimiter({ limit: 3, windowMs: 15 * 60_000 });
