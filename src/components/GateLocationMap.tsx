@@ -45,11 +45,14 @@ export default function GateLocationMap({
       minZoom: 5,
       maxZoom: 17,
       attributionControl: { compact: true },
-      // WHY scrollZoom off: the picker lives inside a form; a scroll that zooms traps the wheel.
-      scrollZoom: false,
       fadeDuration: 0,
     });
     mapRef.current = map;
+    // WHY: a pin picker needs a way to zoom without a wheel or pinch (the dialog had none), and a
+    // rotated map only confuses "tap to place".
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.dragRotate.disable();
+    map.touchZoomRotate.disableRotation();
     map.on("click", (e) => onPickRef.current(e.lngLat.lat, e.lngLat.lng));
     map.on("error", (e) => console.error("[picker map] error:", e?.error?.message ?? "unknown"));
 
