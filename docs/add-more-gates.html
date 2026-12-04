@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แผนเพิ่มตู้น้ำหลายตู้ (water-gate-way)</title>
+</head>
+<body style="font-family:sans-serif;max-width:720px;margin:2rem auto;line-height:1.8">
+<h1>แผนเพิ่มตู้น้ำหลายตู้</h1>
+<p>สรุปสำหรับ arfu อ่านต่อ สไตล์ pordee ข้อมูล ณ 2026-12-04 23:55</p>
+
+<h2>สถานะตอนนี้</h2>
+<ul>
+<li>โค้ดรองรับหลายตู้ครบ อยู่บน main แล้ว deploy ทุกอยู่แล้ว: telemetry แยกต่อตู้, สั่งงานต่อตู้, dashboard ต่อตู้ (?gate=gate-N)</li>
+<li>migration 005 รันบน droplet แล้ว (control_audit.gate_id, 430 แถวเก่า = gate-1)</li>
+<li>ตู้ 1 ใช้ topic เดิม: stm32/status/all, stm32/cmd, water/gate/person (legacy alias)</li>
+<li>ตู้ใหม่ใช้ topic ใหม่: stm32/gate-N/status, stm32/gate-N/cmd, stm32/gate-N/person</li>
+</ul>
+
+<h2>migration 005 คืออะไร (จบแล้ว ไม่ต้องทำอะไร)</h2>
+<p>migration คือ SQL script ที่แก้โครงสร้าง database รันหนึ่งครั้งต่อฐานข้อมูล ไม่เกี่ยวกับโค้ด deploy</p>
+<p>ตัว 005 ทำหน้าเดียว: เพิ่มคอลัมน์ <code>gate_id</code> ในตาราง <code>control_audit</code> (ตารางประวัติการสั่งงาน) เพื่อบอกว่าคำสั่งแต่ละครั้งสั่งตู้ไหน 430 แถวเก่าก่อนมีหลายตู้ ระบบ mark เป็น gate-1 ให้หมด ข้อมูลไม่หาย</p>
+<p>บน droplet รันแล้วเมื่อ 2026-12-04 ทีมที่เปิด database local เอง ให้รันไฟล์เดียวกันครั้งเดียว คำสั่งพร้อมวิธีรันทั้ง local และ droplet อยู่ในคอมเมนต์หัวไฟล์ db/migrations/005_multi_device.sql รันซ้ำไม่พัง เพราะใช้ <code>if not exists</code> ทั้งหมด ใครไม่เคยเปิด database local ก็ข้าม</p>
+
+<h2>ทำครั้งเดียว ก่อนเพิ่มตู้แรกใหม่</h2>
+<ul>
+<li>mosquitto ACL ยังไม่มีสิทธิ์ topic ใหม่ เพิ่ม: read stm32/+/status, read stm32/+/person, write stm32/+/cmd ให้ user ของ nextjs และ broker (เก็บของเดิมไว้) ไม่เพิ่ม = gate ใหม่โดน deny เงียบๆ</li>
+<li>ไม่ต้องรัน migration ซ้ำ 005 จบแล้ว</li>
+</ul>
+
+<h2>เพิ่มทีละตู้ (ทำซ้ำได้ไม่จำกัด)</h2>
+<ol>
+<li>hardware ติดตั้ง STM32 + Pi กล้องที่ตู้จริง</li>
+<li>Pi ตั้ง topic: publish stm32/gate-N/status, subscribe stm32/gate-N/cmd, person detector publish stm32/gate-N/person (N เลขตู้)</li>
+<li>go2rtc ตั้ง stream ชื่อ gateN-สถานที่ (ตามแบบ gate1-office)</li>
+<li>admin เข้า /admin/gates กด เพิ่มประตูน้ำ รหัส gate-N ใส่ชื่อ พิกัด (แตะแผนที่) ยังไม่ติ๊ก มีอุปกรณ์</li>
+<li>ทดสอบ topic มาจริง: mosquitto_sub -t stm32/gate-N/status บน droplet ต้องเห็นข้อมูล</li>
+<li>เปิด /dashboard?gate=gate-N ตรวจ สถานะ ออนไลน์ ค่าน้ำไหล กล้องขึ้น ปุ่มสั่งงานตอบ</li>
+<li>กลับ admin ติ๊ก มีอุปกรณ์ เมื่อ STM32 + กล้องพร้อมจริง</li>
+</ol>
+
+<h2>กติกาที่ห้ามพลาด</h2>
+<ul>
+<li>รหัสตู้ต้องตรง gate-[0-9]{1,4} เลข 1-4 หลัก ห้าม 0 นำหน้า (gate-07 ห้าม) ระบบแนะนำเลขว่างให้แล้ว</li>
+<li>mapping topic ทั้งหมดอยู่ไฟล์เดียว src/lib/telemetry/topics.ts แก้ที่นั่นที่เดียว</li>
+<li>gate-1 ห้ามเปลี่ยน topic จนกว่าจะอัปเกรด Pi ทั้งสองตู้เป็น topic ใหม่ แล้วค่อยลบ legacy alias</li>
+<li>ตู้ที่ยังไม่ติ๊ก มีอุปกรณ์ จะโชว์หน้า ยังไม่ติดตั้งอุปกรณ์ ไม่มี stream ไม่มีปุ่มสั่งงาน ถูกต้องตามนี้</li>
+</ul>
+
+<h2>ใครทำอะไร</h2>
+<ul>
+<li>hardware: ติดตั้ง + ตั้ง topic บน Pi (ข้อ 2-3)</li>
+<li>Leo/admin: เพิ่ม gate ในหน้าเว็บ (ข้อ 4, 7)</li>
+<li>droplet: ACL (ทำครั้งเดียว ข้อแรก) ถ้าให้ agent ทำ SSH ได้ที่ cmmc@wgw-server, pg = docker watergate-postgres</li>
+</ul>
+
+<h2>อ้างอิง</h2>
+<ul>
+<li>src/lib/telemetry/topics.ts, src/lib/telemetry/broker.ts</li>
+<li>db/migrations/005_multi_device.sql (รันแล้ว)</li>
+<li>docs/agent-log/2026-12-04-multi-device-refactor.md</li>
+<li>docs/adr/adr-001-google-login.md, adr-002-password-reset.md, docs/agent-log/2026-12-04-ui-layout-polish.md (งานอื่นของวันนี้)</li>
+</ul>
+</body>
+</html>

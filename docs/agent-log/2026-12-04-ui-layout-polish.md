@@ -149,3 +149,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** both ROLE_THAI maps back to viewer: "ผู้ชม" (my ผู้ใช้ suggestion rejected by owner).
 - **Result:** tsc clean; grep confirms 2 occurrences as intended.
 - **Lesson:** the existing term was the owner's deliberate choice; audit flags should ask before renaming established vocabulary.
+
+## [00:00] Gate guide explains migration 005 for teammates
+
+- **Action:** docs/add-more-gates.html gains a section explaining what migration 005 is and that it is already applied on the droplet; 005 file header now carries the exact run commands (local + droplet); refreshed ~/Downloads copy.
+- **Why:** Leo flagged "ไม่ต้องรัน migration ซ้ำ 005 จบแล้ว" as jargon teammates cannot act on.
+- **Lesson:** a guide for teammates must define its own jargon or point to the exact command, not reference a file comment that does not exist.
