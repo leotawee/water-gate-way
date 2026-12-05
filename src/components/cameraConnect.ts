@@ -6,16 +6,11 @@ export type Transport = "webrtc" | "mse";
 export const ICE_SETTLE_MS = 250; // collect a little more after the first srflx (IPv6, second interface)
 export const ICE_CAP_MS = 2_500; // STUN blocked: send a host-only offer rather than hang
 
-// WHY: a failed WebRTC attempt used to cost 15 s, three times, before the MSE fallback (~60 s measured on a phone).
-// The attempt clock also covers the ICE wait (<= 2.5 s), the POST through the tunnel and the wait for the first
-// keyframe, so 12 s leaves room on slow cellular; two misses still reach MSE in about 26 s instead of 60.
-const WEBRTC_CONNECT_TIMEOUT_MS = 12_000;
-const MSE_CONNECT_TIMEOUT_MS = 15_000;
-const WEBRTC_MAX_FAILURES = 2;
-const MSE_MAX_FAILURES = 3;
-
-export const connectTimeoutMs = (t: Transport) => (t === "webrtc" ? WEBRTC_CONNECT_TIMEOUT_MS : MSE_CONNECT_TIMEOUT_MS);
-export const maxFailures = (t: Transport) => (t === "webrtc" ? WEBRTC_MAX_FAILURES : MSE_MAX_FAILURES);
+// WHY: a dead feed must never spin like it is loading. One bounded window per connect episode covers
+// the ICE wait (<= 2.5 s), the POST through the tunnel and the wait for the first keyframe (fast
+// failures step WebRTC down to MSE inside the same window); when it closes without a frame the tile
+// shows the offline card and only the manual retry starts a new window — no automatic retry loop.
+export const CONNECT_WINDOW_MS = 10_000;
 
 type IcePc = Pick<RTCPeerConnection, "iceGatheringState" | "localDescription" | "addEventListener" | "removeEventListener">;
 

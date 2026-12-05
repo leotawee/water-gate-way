@@ -155,3 +155,15 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** docs/add-more-gates.html gains a section explaining what migration 005 is and that it is already applied on the droplet; 005 file header now carries the exact run commands (local + droplet); refreshed ~/Downloads copy.
 - **Why:** Leo flagged "ไม่ต้องรัน migration ซ้ำ 005 จบแล้ว" as jargon teammates cannot act on.
 - **Lesson:** a guide for teammates must define its own jargon or point to the exact command, not reference a file comment that does not exist.
+
+## [00:20] UI audit round: three polish groups (subagents)
+
+- **Action:** audit of 11 pages (mechanical DOM checks + screenshots); spawned DashboardPolish / ProfilePolish / ContactsLayout; verified each fix in browser.
+- **Why:** Leo asked for a scored audit with subagents splitting the fixes.
+- **Scores:** dashboard 6.5 -> 8 (offline state), profile 6 -> 8 (Thai log + avatar), contacts 5.5 -> 7.5 (centered), rest 7.5-8.5 no change.
+- **Subagent notes:** DashboardPolish replaced retry-backoff with a 10s connect window (manual retry kept; tab-return reconnect retained); all three passed tsc/eslint scoped + their tests.
+
+## [00:30] Amended: one audit-round commit
+
+- **Action:** merged all three subagent groups into one commit (3757ca0) and amended subject + log; separate commits were impossible because the first take() swept all subagent files.
+- **Why:** keep history honest — subject now names all three fixes.

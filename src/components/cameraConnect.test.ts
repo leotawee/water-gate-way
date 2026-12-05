@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  CONNECT_WINDOW_MS,
   ICE_CAP_MS,
   ICE_SETTLE_MS,
   MSE_PREFERRED_TTL_MS,
-  connectTimeoutMs,
   forgetMse,
-  maxFailures,
   preferredTransport,
   rememberMse,
   waitForIceCandidates,
@@ -122,16 +121,15 @@ describe("waitForIceCandidates", () => {
   });
 });
 
-describe("transport policy", () => {
-  it("falls back to MSE sooner than the old 3 x 15 s", () => {
-    expect(maxFailures("webrtc") * connectTimeoutMs("webrtc")).toBeLessThan(3 * 15_000);
-    expect(connectTimeoutMs("mse")).toBe(15_000);
-    expect(maxFailures("mse")).toBe(3);
+describe("connect window policy", () => {
+  // The attempt clock also covers the ICE wait, the POST through the tunnel and the wait for the first keyframe.
+  it("leaves room for the ICE cap, a slow POST and the first keyframe", () => {
+    expect(CONNECT_WINDOW_MS).toBeGreaterThanOrEqual(ICE_CAP_MS + 5_000);
   });
 
-  // The attempt clock also covers the ICE wait, the POST through the tunnel and the wait for the first keyframe.
-  it("leaves WebRTC room for the ICE cap, a slow POST and the first keyframe", () => {
-    expect(connectTimeoutMs("webrtc")).toBeGreaterThanOrEqual(ICE_CAP_MS + 8_000);
+  // Bounded: after one window without a frame the tile shows the offline card instead of spinning.
+  it("is short enough that a dead feed cannot read as loading for long", () => {
+    expect(CONNECT_WINDOW_MS).toBeLessThanOrEqual(12_000);
   });
 });
 
