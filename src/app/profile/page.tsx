@@ -34,7 +34,7 @@ type ActivityRow = { action: string; detail: string; created_at: string };
 // form on phones, so the long log never forces page scrolling (Leo, 2026-12-05).
 function ActivityCard({ activity, isAdmin }: { activity: ActivityRow[]; isAdmin: boolean }) {
   return (
-    <section aria-label="กิจกรรมล่าสุดของคุณ" className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
+    <section aria-label="กิจกรรมล่าสุดของคุณ" className="h-full rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-fg">กิจกรรมล่าสุดของคุณ</h2>
         {isAdmin && (

@@ -256,3 +256,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Found en route:** base grid-cols-1 overrode the lg: variant (this CSS chunk orders base utilities AFTER variant media blocks) — removed the redundant base; and headless WebKit never paints text inside overflow-y-auto + max-h containers, so the inner scroll was dropped (rail ~450px, no scroll needed anyway).
 - **Note for later:** old profile.update rows show raw detail "name=-- phone=--" (DETAIL_TH has no entry) — data, not layout.
 - **Verified:** both cards t=140 b=710; mobile shows collapsed summary; tsc/eslint/507 tests green.
+
+## [04:20] Rail card h-full + track note
+
+- **Action:** ActivityCard section h-full (grid stretch grows the aside, not the card); track stays lg:grid-cols-[1fr_360px].
+- **Found:** in this Tailwind v4 setup arbitrary values with commas inside minmax() do not generate (grid-cols-[minmax(0,1fr)_360px] missing from CSS while [1fr_360px] compiles) — TECH DEBT: revisit if a wide unbreakable child ever needs the min-width guard.
+- **Verified:** form and rail both t=140 b=710; tsc clean.
