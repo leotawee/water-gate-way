@@ -10,8 +10,8 @@ export default function DetectionCard({ personCount, live = true }: { personCoun
   return (
     <section
       aria-labelledby="detection-heading"
-      className={`min-w-0 rounded-none border-2 p-5 transition-colors duration-(--dur-base) ${
-        seen ? "border-warn bg-transparent" : "border-fg bg-transparent"
+      className={`min-w-0 self-start rounded-none border-2 p-5 transition-colors duration-(--dur-base) ${
+        seen ? "border-warn bg-surface" : "border-fg bg-surface"
       }`}
     >
       <div className="flex items-center justify-between gap-4">

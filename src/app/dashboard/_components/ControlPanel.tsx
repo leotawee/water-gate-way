@@ -234,7 +234,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
   const modeLabel = (cmd: Command) => MODES.find((m) => m.cmd === cmd)?.label ?? cmd;
 
   return (
-    <section aria-labelledby="controls-heading" className="flex h-full flex-col border-2 border-fg bg-transparent">
+    <section aria-labelledby="controls-heading" className="flex h-full flex-col border-2 border-fg bg-surface">
       <header className="flex items-center justify-between gap-3 bg-brand px-5 py-3.5 text-white">
         <h2 id="controls-heading" className="flex items-center gap-2 text-base font-bold">
           <Tuning4Icon className="size-4 shrink-0 text-white/85" aria-hidden="true" />
@@ -253,7 +253,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
 
         {readOnly ? null : (
           <>
-            <div role="group" aria-label="เลือกโหมดการทำงาน" className="mt-3 grid grid-cols-3 gap-1 rounded-none bg-transparent-2 p-1">
+            <div role="group" aria-label="เลือกโหมดการทำงาน" className="mt-3 grid grid-cols-3 gap-1 rounded-none border border-fg bg-surface p-1">
               {MODES.map((m) => {
                 const pressed = !stale && mode === m.mode;
                 const Icon = m.icon;
@@ -271,7 +271,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
                     }}
                     className={`inline-flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-none px-1 text-sm font-bold transition-colors duration-(--dur-base) active:translate-y-px sm:flex-row sm:gap-1.5 ${
                       modeBusy ? "cursor-progress" : "cursor-pointer"
-                    } ${pressed ? "bg-brand text-white" : "text-fg hover:bg-transparent"}`}
+                    } ${pressed ? "bg-brand text-white" : "bg-surface text-fg border border-control hover:bg-surface-2"}`}
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                     {m.label}

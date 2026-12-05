@@ -174,3 +174,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Bug (real device):** radar liquid arrives in cm (245 seen = 2.45 m; canal history ~2.05 m confirms) while app assumed m. Fixed in parseStatus with a >8 m -> /100 heuristic (shortcut comment: confirm unit with hardware), 2 unit tests added (507 pass).
 - **Why:** Leo's Firefox feedback — grid hollow outline, rounded leftovers, 245 m.
 - **Lesson:** fixtures lie when hardware drifts; a "245 m" reading is a unit-contract bug, catch it at parse, not in the gauge.
+
+## [01:10] Leo's three fixes on the instrument pilot
+
+- **Action:** panel bodies white-filled inside the ink frame (hollow = page ground only); fixed a broken bg-transparent-2 class my sed created (mode group lost its ground — why buttons stopped reading as buttons); mode buttons now bordered white with hover; StatePill unknown squared (kept dashed).
+- **Also confirmed live:** telemetry still sends 245.5 m (fix undeployed); local MQTT reaches the broker.
+- **Result:** tsc/eslint clean, 507 tests; screenshots verified.
+- **Lesson:** a blind class-rename script (bg-surface -> bg-transparent) invented a class that does not exist — grep the rename result for "transparent-2"-style nonsense before calling it done.
