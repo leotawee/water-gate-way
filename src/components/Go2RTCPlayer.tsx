@@ -365,7 +365,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         } ${status === "connected" ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         {status === "connecting" && (
-          <div className="size-8 rounded-none border-2 border-white/80 border-t-transparent animate-spin" />
+          <div className="size-8 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
         )}
         {status === "offline" && (
           <div role="status" className="flex max-w-full flex-col items-center gap-3 px-4 text-center">

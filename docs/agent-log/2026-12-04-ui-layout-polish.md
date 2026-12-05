@@ -200,3 +200,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Why:** Leo — "loading is still square wth" (the old skeleton flashed on every nav, mismatched with the new world).
 - **Result:** tsc clean; skeleton mirrors the live layout so the swap is invisible.
 - **Note:** advisory claimed the h-full log entry was missing from 84dee05 — false, git show --stat confirms both files committed.
+
+## [02:10] Camera spinner re-rounded (radius sweep casualty)
+
+- **Action:** Go2RTCPlayer spinner back to rounded-full — the radius sweep had squared it ("loading is still square wth").
+- **Verified:** NoDevice page already wears instr-frame; offline card state works; spinner class correct (couldn't catch it mid-window on a dead local stream — code-checked).
+- **Lesson:** mechanical sweeps need an allowlist of "must stay round": spinners, LEDs, avatars.
