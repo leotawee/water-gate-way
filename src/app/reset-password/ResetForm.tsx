@@ -23,7 +23,7 @@ export default function ResetForm({ token }: { token: string }) {
       <PasswordField id="new-password" name="password" label="รหัสผ่านใหม่" autoComplete="new-password" required />
       <PasswordField id="confirm-password" name="confirm" label="ยืนยันรหัสผ่านใหม่" autoComplete="new-password" required />
       {error && (
-        <p role="alert" className="flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="flex items-start gap-1.5 rounded-none border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger">
           <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />
           {error}
         </p>

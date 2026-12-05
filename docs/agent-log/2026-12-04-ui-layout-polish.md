@@ -206,3 +206,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** Go2RTCPlayer spinner back to rounded-full — the radius sweep had squared it ("loading is still square wth").
 - **Verified:** NoDevice page already wears instr-frame; offline card state works; spinner class correct (couldn't catch it mid-window on a dead local stream — code-checked).
 - **Lesson:** mechanical sweeps need an allowlist of "must stay round": spinners, LEDs, avatars.
+
+## [02:40] All alerts converted to the instrument world
+
+- **Action:** alert-dialog + dialog become square ink frames (border-2, no shadow, fg/40 scrim, square media chip, square action buttons via rounded-none!); the four form error/warn banners (login, forgot, reset, admin banner) gain a 4px left rule.
+- **Scope guard:** Leo said "all alerts" — kit base (button/input/select) was briefly squared then reverted; other pages keep their radius tiers until their own migration (DESIGN.md: dashboard leads).
+- **Verified:** command-fail dialog computed borderRadius 0px; eslint clean; 507 tests pass.
+- **Lesson:** cn here is clsx-only (no tailwind-merge) — later classes don't win; use rounded-none! to defeat a kit base. Kit-wide sweeps need explicit owner approval even when the change "obviously" fits.
