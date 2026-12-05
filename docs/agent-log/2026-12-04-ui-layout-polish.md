@@ -224,3 +224,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** WaterLevelChart — ReferenceLine in-plot labels (insideTopLeft) collided with the flat data line and axes; moved to an HTML legend row in the header (dashed swatch + Thai label), plot lines unlabeled.
 - **Assessment evidence:** 24px section rhythm consistent (5 gaps measured), groups read in order on squint test, camera swipe-carousel on phones is intentional (snap-x, basis-88%), DOM/focus order agrees, targets h-11. Only defect: label collision.
 - **Result:** desktop + 390px verified; tsc/eslint/507 tests green. impeccable detect unavailable (no Chromium).
+
+## [03:20] Alert dialog recomposed as one module
+
+- **Action:** Leo screenshot showed the command-fail dialog scattered (chip left, centered text, lone button). Rebuilt alert-dialog primitives: header = icon-left / title+description-right grid at ALL sizes (dropped the mobile-centered + sm: override split), compact 320px width on sm+, footer gains a top rule.
+- **Why:** the old header had place-items-center text-center on phones and three sm: group-data variants on desktop — two different compositions, neither cohesive with the chip.
+- **Result:** verified 390px (button stacks full-width under the rule) and 1365px (module, button right). tsc/eslint/507 tests green.
