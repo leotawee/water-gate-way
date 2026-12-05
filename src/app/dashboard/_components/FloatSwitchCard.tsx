@@ -17,7 +17,7 @@ const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5"
 /** Level sensors in fallback order with the one in use (on/off/unknown vocabulary). */
 export default function FloatSwitchCard({ live }: { live: boolean }) {
   return (
-    <section aria-labelledby="float-heading" className="instr-frame flex h-full min-w-0 flex-col p-5">
+    <section aria-labelledby="float-heading" className="flex h-full min-w-0 flex-col">
       <CardTitle id="float-heading" icon={WaterIcon}>
         เซ็นเซอร์วัดระดับน้ำ
       </CardTitle>

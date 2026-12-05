@@ -11,7 +11,7 @@ const WIRES = [
 /** Wire-break loops; a broken loop is an alarm, so it uses the danger tone. */
 export default function WireBreakCard({ wireBreak, live }: { wireBreak: GateStatus["wireBreak"] | null; live: boolean }) {
   return (
-    <section aria-labelledby="wire-heading" className="instr-frame flex h-full min-w-0 flex-col p-5">
+    <section aria-labelledby="wire-heading" className="flex h-full min-w-0 flex-col">
       <CardTitle id="wire-heading" icon={LinkMinimalisticIcon}>
         สายขาด
       </CardTitle>
