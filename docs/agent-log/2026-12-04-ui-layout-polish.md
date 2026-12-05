@@ -230,3 +230,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** Leo screenshot showed the command-fail dialog scattered (chip left, centered text, lone button). Rebuilt alert-dialog primitives: header = icon-left / title+description-right grid at ALL sizes (dropped the mobile-centered + sm: override split), compact 320px width on sm+, footer gains a top rule.
 - **Why:** the old header had place-items-center text-center on phones and three sm: group-data variants on desktop — two different compositions, neither cohesive with the chip.
 - **Result:** verified 390px (button stacks full-width under the rule) and 1365px (module, button right). tsc/eslint/507 tests green.
+
+## [03:30] Alert width restored for two-button footers
+
+- **Action:** default dialog width back to sm:max-w-sm (384px) — 320px left ~276px content, less than two nowrap buttons (ยกเลิก + สลับเป็นควบคุมเอง ≈ 305px).
+- **Verified:** logout confirm (longest label ยืนยันออกจากระบบ) at 1365px: footer overflow 0, description 1 line, buttons side-by-side under the rule. 507 tests pass.
+- **Lesson:** a width token set from a one-button sample breaks two-button footers; verify the widest footer variant.
