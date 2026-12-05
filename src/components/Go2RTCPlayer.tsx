@@ -341,7 +341,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
         <span
           aria-hidden="true"
-          className={`size-2.5 rounded-full transition-colors duration-(--dur-base) ${
+          className={`size-2.5 rounded-none transition-colors duration-(--dur-base) ${
             status === "connected" ? "bg-on" : status === "offline" ? "bg-danger" : "bg-warn"
           }`}
         />
@@ -351,7 +351,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       </div>
 
       {/* Camera label: small white chip */}
-      <div className="absolute bottom-3 left-3 z-10 rounded-md bg-white px-2 py-1">
+      <div className="absolute bottom-3 left-3 z-10 rounded-none bg-white px-2 py-1">
         <span className="text-xs font-bold text-fg">{displayLabel}</span>
       </div>
 
@@ -365,7 +365,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         } ${status === "connected" ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         {status === "connecting" && (
-          <div className="size-8 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
+          <div className="size-8 rounded-none border-2 border-white/80 border-t-transparent animate-spin" />
         )}
         {status === "offline" && (
           <div role="status" className="flex max-w-full flex-col items-center gap-3 px-4 text-center">
@@ -374,7 +374,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
             <p className="text-xs text-white/70">ไม่สามารถเชื่อมต่อสตรีมได้</p>
             <button
               onClick={retry}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-white/40 bg-transparent px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-white/10"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-none border border-white/40 bg-transparent px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-white/10"
             >
               ลองใหม่
             </button>

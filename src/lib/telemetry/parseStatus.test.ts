@@ -120,3 +120,16 @@ describe("parseStatus", () => {
     expect(parseStatus(FORMAT_A, now)!.mode).toBeNull();
   });
 });
+
+describe("radar unit normalization", () => {
+  it("treats cm-scale readings (above the 8 m gauge scale) as centimetres", () => {
+    const s = parseStatus({ radar: { liquid: 245, air: 55 } }, now)!;
+    expect(s.radar.liquid).toBe(2.45);
+    expect(s.radar.airGap).toBe(0.55);
+  });
+  it("keeps metre-scale readings as-is", () => {
+    const s = parseStatus({ radar: { liquid: 2.45, air: 0.55 } }, now)!;
+    expect(s.radar.liquid).toBe(2.45);
+    expect(s.radar.airGap).toBe(0.55);
+  });
+});

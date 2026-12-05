@@ -1,7 +1,7 @@
 import type { GateStatus } from "@/lib/telemetry/parseStatus";
 import { LinkMinimalisticIcon } from "@solar-icons/react/linear/link-minimalistic";
 import CardTitle from "@/components/CardTitle";
-import StatePill from "@/components/StatePill";
+import InstrumentChip from "./InstrumentChip";
 
 const WIRES = [
   { key: "red", label: "WB1 (สายแดง)" },
@@ -26,11 +26,11 @@ export default function WireBreakCard({ wireBreak, live }: { wireBreak: GateStat
               <dt className="text-sm text-muted">{label}</dt>
               <dd>
                 {broken === null ? (
-                  <StatePill tone="unknown">ไม่ทราบสถานะ</StatePill>
+                  <InstrumentChip tone="unknown">ไม่ทราบสถานะ</InstrumentChip>
                 ) : broken ? (
-                  <StatePill tone="danger">ขาด</StatePill>
+                  <InstrumentChip tone="danger">ขาด</InstrumentChip>
                 ) : (
-                  <StatePill tone="on">ปกติ</StatePill>
+                  <InstrumentChip tone="on">ปกติ</InstrumentChip>
                 )}
               </dd>
             </div>

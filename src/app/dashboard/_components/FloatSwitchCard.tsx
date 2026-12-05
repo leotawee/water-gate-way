@@ -1,6 +1,6 @@
 import { WaterIcon } from "@solar-icons/react/linear/water";
 import CardTitle from "@/components/CardTitle";
-import StatePill from "@/components/StatePill";
+import InstrumentChip from "./InstrumentChip";
 
 // The STM32 reads the water level from RS485 RADAR first, falls back to ALS-MPM RADAR, then to the floats (owner, 2026-11-09).
 // shortcut: the 46-byte status frame carries no "active source" field, so the active one is fixed here from the owner's word and
@@ -30,11 +30,11 @@ export default function FloatSwitchCard({ live }: { live: boolean }) {
             <dd>
               {/* WHY: stale telemetry must never look live, so it reads as unknown. */}
               {!live ? (
-                <StatePill tone="unknown">ไม่ทราบสถานะ</StatePill>
+                <InstrumentChip tone="unknown">ไม่ทราบสถานะ</InstrumentChip>
               ) : key === ACTIVE ? (
-                <StatePill tone="on">ใช้อยู่</StatePill>
+                <InstrumentChip tone="on">ใช้อยู่</InstrumentChip>
               ) : (
-                <StatePill tone="off">สำรอง</StatePill>
+                <InstrumentChip tone="off">สำรอง</InstrumentChip>
               )}
             </dd>
           </div>

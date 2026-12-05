@@ -173,3 +173,18 @@ Dot + word (`pill` utility): soft background, bold 12px word, 8px dot in the sta
 - **Don't** animate per-telemetry-tick updates — colour transitions only, never keyframes.
 - **Don't** wear accent on chrome — brand navy and ink are the only chrome colours.
 - **Don't** let any motion run longer than 260 ms, and always honour `prefers-reduced-motion` (transform entrances fall back to a short fade; spinners keep spinning).
+
+---
+name: Instrument world (dashboard pilot)
+description: Redesign direction A chosen by owner 2026-12-05 — Thai industrial instrument panel. Dashboard leads; other pages migrate later. Replaces rounded-card softness with a framed-panel world.
+rules:
+  radius: 0 (no rounded corners anywhere on instrument surfaces)
+  panel: white body with 2px solid #142029 frame
+  panel-header: solid #142029 strip, white bold small Thai label + module code (MOD-01 กล้อง)
+  numerals: large mono/tabular figures for every measured value
+  signals: solid chips (on #136b35 white text, danger #b4231b white text, warn amber with ink text, unknown surface-2 muted) — square, never pill
+  controls: square solid buttons; ON = solid on-green, OFF = ink outline
+  page-ground: #f4f5f2 flat, no gradients, no shadows
+  typography: Thai bold headings, hard hierarchy, no soft grays below 4.5:1
+forbidden: rounded corners, soft shadows, tint pills for state, decorative gradients
+note: AppHeader stays white shared chrome during the pilot.

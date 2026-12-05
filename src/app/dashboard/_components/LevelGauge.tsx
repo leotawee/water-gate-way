@@ -1,4 +1,4 @@
-import StatePill from "@/components/StatePill";
+import InstrumentChip from "./InstrumentChip";
 import { BAND_LABEL, LEVEL_DANGER_M, LEVEL_MAX_M, LEVEL_WARN_M, levelBand } from "./levels";
 
 // Gauge geometry (SVG user units): 0 m sits at the bottom, LEVEL_MAX_M at the top.
@@ -85,11 +85,11 @@ export default function LevelGauge({
         </p>
         <div className="mt-3">
           {!has ? (
-            <StatePill tone="unknown">ยังไม่มีข้อมูลจากเรดาร์</StatePill>
+            <InstrumentChip tone="unknown">ยังไม่มีข้อมูลจากเรดาร์</InstrumentChip>
           ) : !live ? (
-            <StatePill tone="unknown">ข้อมูลไม่เป็นปัจจุบัน</StatePill>
+            <InstrumentChip tone="unknown">ข้อมูลไม่เป็นปัจจุบัน</InstrumentChip>
           ) : (
-            <StatePill tone={band === "danger" ? "danger" : band === "warn" ? "warn" : "on"}>{BAND_LABEL[band!]}</StatePill>
+            <InstrumentChip tone={band === "danger" ? "danger" : band === "warn" ? "warn" : "on"}>{BAND_LABEL[band!]}</InstrumentChip>
           )}
         </div>
         {has && <p className="mt-2 text-sm text-fg">{relative(liquid)}</p>}

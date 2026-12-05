@@ -167,3 +167,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 
 - **Action:** merged all three subagent groups into one commit (3757ca0) and amended subject + log; separate commits were impossible because the first take() swept all subagent files.
 - **Why:** keep history honest — subject now names all three fixes.
+
+## [00:15] Instrument world: hollow outline grid + radar unit fix
+
+- **Action:** dashboard panels -> hollow outline (border-2 ink, transparent body) on a faint .instr-grid ground; all radii squared incl. StatePill->InstrumentChip swap in 5 dashboard files + .bg-instr-warn utility; ElectricCard zebra ink rows; Reading numerals text-xl mono; DetectionCard frame weight unified.
+- **Bug (real device):** radar liquid arrives in cm (245 seen = 2.45 m; canal history ~2.05 m confirms) while app assumed m. Fixed in parseStatus with a >8 m -> /100 heuristic (shortcut comment: confirm unit with hardware), 2 unit tests added (507 pass).
+- **Why:** Leo's Firefox feedback — grid hollow outline, rounded leftovers, 245 m.
+- **Lesson:** fixtures lie when hardware drifts; a "245 m" reading is a unit-contract bug, catch it at parse, not in the gauge.

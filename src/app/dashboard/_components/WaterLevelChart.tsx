@@ -124,7 +124,7 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
 
       {/* WHY: every state keeps the plot's height, so nothing below jumps when the data lands. */}
       {data.length === 0 ? (
-        <div role="status" className="flex h-full min-h-60 w-full flex-1 items-center justify-center rounded-md border border-dashed border-border">
+        <div role="status" className="flex h-full min-h-60 w-full flex-1 items-center justify-center rounded-none border border-dashed border-border">
           <span className={`text-sm ${error ? "text-danger" : "text-muted"}`}>
             {loading ? "กำลังโหลดข้อมูล…" : (error ?? "ยังไม่มีข้อมูลระดับน้ำที่บันทึกไว้")}
           </span>
