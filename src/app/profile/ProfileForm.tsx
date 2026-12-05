@@ -89,11 +89,21 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
       )}
 
       <div className="min-w-0 text-sm">
-        <form action={formAction} className="flex flex-wrap items-center gap-2">
+        <form
+          className="flex flex-wrap items-center gap-2"
+          action={(fd) => {
+            // WHY: the browser would submit the raw original from the file input; this action
+            // replaces it with the compressed 256px WebP from state (the input has no name, so
+            // the raw file is excluded from the payload).
+            if (file) {
+              fd.set("file", file);
+              formAction(fd);
+            }
+          }}
+        >
           <input
             type="file"
             id="avatar-file"
-            name="file"
             accept="image/*"
             className="sr-only"
             onChange={(e) => void onFile(e.target.files?.[0])}
