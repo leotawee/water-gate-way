@@ -3,11 +3,11 @@
 // WebRTC (WHEP relay through /api/camera/webrtc) is the primary transport; MSE fMP4 over
 // /api/camera/stream is the fallback when UDP is blocked. See the stream effect below.
 import { useEffect, useRef, useState } from "react";
+import { VideocameraOffIcon } from "@solar-icons/react/linear/videocamera-off";
 import { useRedirectToLogin } from "@/hooks/useRedirectToLogin";
 import {
-  connectTimeoutMs,
+  CONNECT_WINDOW_MS,
   forgetMse,
-  maxFailures,
   preferredTransport,
   rememberMse,
   waitForIceCandidates,
@@ -20,14 +20,10 @@ interface Go2RTCPlayerProps {
   label?: string;
 }
 
-type Status = "connecting" | "connected" | "failed";
+type Status = "connecting" | "connected" | "offline";
 
 // WHY: a frozen picture must not stay labelled LIVE; playback progress is the only reliable signal.
 const STALL_MS = 8_000;
-// WHY: never give up. A dashboard left on a wall must come back by itself after a network drop or a Pi
-// reboot; before, three quick refusals left every camera offline until someone clicked.
-const RETRY_BASE_MS = 2_000;
-const RETRY_MAX_MS = 30_000;
 // Same STUN the proven v1.0 dashboard used; go2rtc.yml carries its own STUN candidate for the Pi side.
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 
@@ -50,15 +46,17 @@ function mediaSourceCtor(): MSCtor | null {
 /**
  * Live camera tile. Transport: WebRTC first — the browser trades SDP offers with go2rtc on the Pi
  * through the one-shot authenticated relay (/api/camera/webrtc), then media flows P2P over UDP and
- * never touches the server or the Cloudflare tunnel (which cuts long streams). When UDP is blocked
- * (maxFailures("webrtc") in a row), the tile drops to the MSE fMP4 fallback over the HTTP proxy, and the
- * manual retry button always tries WebRTC again first.
+ * never touches the server or the Cloudflare tunnel (which cuts long streams). Fast failures inside the
+ * bounded connect window drop the tile to the MSE fMP4 fallback over the HTTP proxy; when the window
+ * closes without a frame, the tile goes offline (a quiet error card) and only the manual ลองใหม่ button
+ * starts a new window — it alternates transports, so a blocked-UDP phone reaches MSE in one click.
+ * WHY: a dead feed must never spin like it is loading.
  */
 export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
   const [status, setStatus] = useState<Status>("connecting");
   // Bumping `attempt` remounts <video> and opens a fresh stream.
   const [attempt, setAttempt] = useState(0);
-  // WHY lazy: a phone that already fell back to MSE should not pay the WebRTC timeouts again on every page load.
+  // WHY lazy: a phone that already fell back to MSE should not pay the WebRTC window again on every page load.
   const [transport, setTransport] = useState<Transport>(() =>
     typeof window === "undefined" ? "webrtc" : preferredTransport(browserStore(), Date.now()),
   );
@@ -66,51 +64,45 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
   const [hidden, setHidden] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastProgress = useRef(0);
-  const failures = useRef(0);
   // True between "WebRTC gave up, MSE started" and the first MSE frame: only then is the fallback worth remembering.
   const fellBack = useRef(false);
-  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The transport that failed last: manual retry starts the next window on the other one, so a
+  // blocked-UDP phone reaches MSE in one click instead of hanging on WebRTC again.
+  const lastFailed = useRef<Transport | null>(null);
+  // The live attempt's teardown, so the connect-window timeout can stop an in-flight connection.
+  const stop = useRef<() => void>(() => {});
 
-  const clearRetry = () => {
-    if (retryTimer.current) clearTimeout(retryTimer.current);
-    retryTimer.current = null;
-  };
   const reconnect = () => {
-    clearRetry();
     setStatus("connecting");
     setAttempt((n) => n + 1);
   };
-  // Manual retry always gives WebRTC another chance (it is the better transport when UDP works).
+  // Manual retry: nothing automatic behind it — the user decides when to spend another connect window.
   const retry = () => {
-    failures.current = 0;
     fellBack.current = false;
-    forgetMse(browserStore());
-    setTransport("webrtc");
+    setTransport(lastFailed.current === "webrtc" ? "mse" : "webrtc");
     reconnect();
   };
   const fail = () => {
-    failures.current += 1;
-    // WebRTC failed maxFailures("webrtc") in a row: the peer path is likely blocked — drop to the MSE fallback and
-    // start its own failure counting fresh, so a blocked-UDP network never lands on "ออฟไลน์".
-    if (failures.current >= maxFailures(transport) && transport === "webrtc") {
-      failures.current = 0;
+    // A drop while playing (peer blip, the 10-min server cut): a fresh bounded window reconnects.
+    if (status === "connected") {
+      reconnect();
+      return;
+    }
+    // Offline is terminal for this window; a late failure from an already-stopped attempt must not restart anything.
+    if (status !== "connecting") return;
+    lastFailed.current = transport;
+    if (transport === "webrtc") {
+      // One bounded step down the ladder: the peer path is likely blocked — try MSE over the HTTP proxy.
+      // Fast failures only (the window clock keeps running); a hung WebRTC wait dies with the window.
       fellBack.current = true; // remembered only once MSE actually plays (a Pi outage fails both transports)
       setTransport("mse");
-      clearRetry();
-      setStatus("connecting");
       setAttempt((n) => n + 1);
       return;
     }
-    // MSE is failing too (relay caps, Pi down): do not keep new page loads pinned to it.
-    if (failures.current >= maxFailures(transport) && transport === "mse") forgetMse(browserStore());
-    setStatus(failures.current >= maxFailures(transport) ? "failed" : "connecting");
-    // Backoff 2, 4, 8, 16, 30, 30 … s, so a long outage does not hammer the server or the Pi.
-    const delay = Math.min(RETRY_BASE_MS * 2 ** (failures.current - 1), RETRY_MAX_MS);
-    clearRetry();
-    retryTimer.current = setTimeout(() => {
-      retryTimer.current = null;
-      setAttempt((n) => n + 1);
-    }, delay);
+    // MSE failed too (relay caps, Pi down): do not keep new page loads pinned to it.
+    forgetMse(browserStore());
+    stop.current(); // release the half-open element/source; the effect stays down until the manual retry
+    setStatus("offline");
   };
   // WHY: effects below capture these by closure; a ref keeps them current without re-running the stream effect.
   const redirectToLogin = useRedirectToLogin();
@@ -122,19 +114,14 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       const isHidden = document.visibilityState === "hidden";
       setHidden(isHidden);
       if (!isHidden) {
-        if (retryTimer.current) clearTimeout(retryTimer.current);
-        retryTimer.current = null;
-        failures.current = 0;
+        // Returning to the tab starts one fresh bounded window — the only automatic reconnect
+        // (nobody watches a hidden tab; a wall dashboard heals on the next glance).
         setStatus("connecting");
         setAttempt((n) => n + 1);
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      // the tile is gone: a pending retry must not fire into an unmounted component
-      if (retryTimer.current) clearTimeout(retryTimer.current);
-    };
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
   // The stream.
@@ -142,6 +129,8 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
     const video = videoRef.current;
     if (hidden || !video) return;
     const abort = new AbortController();
+    let teardown: () => void = () => {};
+    stop.current = () => teardown();
 
     // ---- WebRTC (primary): SDP relay, then P2P media straight from the Pi. ----
     if (transport === "webrtc") {
@@ -191,13 +180,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         if (!closed) await pc.setRemoteDescription({ type: "answer", sdp: answer });
       };
 
-      run().catch((e: unknown) => {
-        if (abort.signal.aborted || closed) return;
-        if (process.env.NODE_ENV !== "production") console.debug(`[camera-webrtc] ${streamName}:`, e);
-        actions.current.fail();
-      });
-
-      return () => {
+      teardown = () => {
         closed = true;
         abort.abort(); // also cancels a POST that is already in flight
         try {
@@ -207,6 +190,13 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         }
         video.srcObject = null;
       };
+      run().catch((e: unknown) => {
+        if (abort.signal.aborted || closed) return;
+        if (process.env.NODE_ENV !== "production") console.debug(`[camera-webrtc] ${streamName}:`, e);
+        actions.current.fail();
+      });
+
+      return () => teardown();
     }
 
     // ---- MSE fallback: fMP4 over the HTTP proxy (survives UDP-blocked networks). ----
@@ -219,11 +209,12 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       video.src = src;
       const start = () => void video.play().catch(() => {});
       video.addEventListener("loadeddata", start);
-      return () => {
+      teardown = () => {
         video.removeEventListener("loadeddata", start);
         video.removeAttribute("src");
         video.load();
       };
+      return () => teardown();
     }
 
     const run = async () => {
@@ -280,27 +271,32 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       }
     };
 
+    teardown = () => {
+      abort.abort(); // closes the HTTP stream, so the server frees the slot
+      video.removeAttribute("src");
+      video.load();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
     run().catch((e: unknown) => {
       if (abort.signal.aborted) return;
       if (process.env.NODE_ENV !== "production") console.debug(`[camera] ${streamName}:`, e);
       actions.current.fail();
     });
 
-    return () => {
-      abort.abort(); // closes the HTTP stream, so the server frees the slot
-      video.removeAttribute("src");
-      video.load();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
+    return () => teardown();
   }, [attempt, hidden, streamName, transport]);
 
-  // Connect timeout: no playing frame within 15 s counts as a failed attempt (also while "failed",
-  // so a background retry that hangs cannot stall the retry loop).
+  // Connect window: one bounded clock per connect episode, kept running across the WebRTC→MSE step-down
+  // (fast failures cannot extend the spin). Closing without a frame stops the attempt and goes offline —
+  // a dead feed must never keep spinning as if it were loading; only the manual retry starts a new window.
   useEffect(() => {
-    if (status === "connected" || hidden) return;
-    const id = setTimeout(() => actions.current.fail(), connectTimeoutMs(transport));
+    if (status !== "connecting" || hidden) return;
+    const id = setTimeout(() => {
+      stop.current();
+      setStatus("offline");
+    }, CONNECT_WINDOW_MS);
     return () => clearTimeout(id);
-  }, [status, hidden, attempt, transport]);
+  }, [status, hidden]);
 
   // Stall watchdog: no playback progress for 8 s while connected means a frozen picture; reconnect.
   useEffect(() => {
@@ -326,7 +322,6 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
           className="h-full w-full object-cover"
           onPlaying={() => {
             lastProgress.current = Date.now();
-            failures.current = 0;
             if (transport === "mse" && fellBack.current) {
               fellBack.current = false;
               rememberMse(browserStore(), Date.now());
@@ -347,11 +342,11 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         <span
           aria-hidden="true"
           className={`size-2.5 rounded-full transition-colors duration-(--dur-base) ${
-            status === "connected" ? "bg-on" : status === "failed" ? "bg-danger" : "bg-warn"
+            status === "connected" ? "bg-on" : status === "offline" ? "bg-danger" : "bg-warn"
           }`}
         />
         <span className="text-xs font-bold text-white">
-          {status === "connected" ? "สด" : status === "failed" ? "ออฟไลน์" : "กำลังเชื่อมต่อ"}
+          {status === "connected" ? "สด" : status === "offline" ? "ออฟไลน์" : "กำลังเชื่อมต่อ"}
         </span>
       </div>
 
@@ -360,26 +355,28 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         <span className="text-xs font-bold text-fg">{displayLabel}</span>
       </div>
 
-      {/* WHY one persistent overlay: connecting/failed flip constantly (10-min server cut, backoff,
-          tab return); the motion policy (globals.css) reserves keyframes for one-shot appearances, so
+      {/* WHY one persistent overlay: connecting/offline flip (10-min server cut, stall reconnect, tab
+          return); the motion policy (globals.css) reserves keyframes for one-shot appearances, so
           visibility is a class toggle on a never-unmounting overlay instead of conditional mounts. */}
       <div
         aria-hidden={status === "connected" || undefined}
         className={`cam-overlay absolute inset-0 flex items-center justify-center ${
-          status === "failed" ? "bg-black/80" : "bg-black/60"
+          status === "offline" ? "bg-black/80" : "bg-black/60"
         } ${status === "connected" ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         {status === "connecting" && (
           <div className="size-8 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
         )}
-        {status === "failed" && (
-          <div className="flex max-w-full flex-col items-center gap-3 px-4 text-center">
-            <p className="text-sm font-bold text-white">เชื่อมต่อกล้องไม่สำเร็จ</p>
+        {status === "offline" && (
+          <div role="status" className="flex max-w-full flex-col items-center gap-3 px-4 text-center">
+            <VideocameraOffIcon aria-hidden="true" className="size-8 text-white/80" />
+            <p className="text-sm font-bold text-white">กล้องออฟไลน์</p>
+            <p className="text-xs text-white/70">ไม่สามารถเชื่อมต่อสตรีมได้</p>
             <button
               onClick={retry}
               className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-white/40 bg-transparent px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-white/10"
             >
-              ลองอีกครั้ง
+              ลองใหม่
             </button>
           </div>
         )}

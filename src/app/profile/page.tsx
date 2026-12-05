@@ -14,6 +14,20 @@ const THAI_TIME = new Intl.DateTimeFormat("th-TH", {
   hour12: false,
 });
 
+// Audit rows store machine codes; show known ones in Thai, keep unknown codes as-is.
+const ACTION_TH: Record<string, string> = {
+  "login.ok": "เข้าสู่ระบบ",
+  "login.fail": "เข้าสู่ระบบไม่สำเร็จ",
+  "profile.update": "แก้ไขโปรไฟล์",
+  "password.reset": "รีเซ็ตรหัสผ่าน",
+  logout: "ออกจากระบบ",
+};
+const DETAIL_TH: Record<string, string> = {
+  invalid_credentials: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+  disabled: "บัญชีถูกปิดใช้งาน",
+  google: "ผ่าน Google",
+};
+
 type ActivityRow = { action: string; detail: string; created_at: string };
 
 export default async function ProfilePage() {
@@ -49,7 +63,7 @@ export default async function ProfilePage() {
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-12 sm:px-6">
         <h1 className="text-[22px] leading-tight font-bold text-fg">โปรไฟล์ของฉัน</h1>
 
-        <section aria-labelledby="profile-edit-heading" className="mt-6 rounded-lg border border-border bg-surface p-5 sm:p-6">
+        <section aria-labelledby="profile-edit-heading" className="mt-8 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
           <h2 id="profile-edit-heading" className="mb-3 text-lg font-bold text-fg">
             แก้ไขโปรไฟล์
           </h2>
@@ -70,7 +84,7 @@ export default async function ProfilePage() {
           )}
         </section>
 
-        <section aria-labelledby="activity-heading" className="mt-6 rounded-lg border border-border bg-surface p-5 sm:p-6">
+        <section aria-labelledby="activity-heading" className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
           <div className="flex items-center justify-between gap-3">
             <h2 id="activity-heading" className="text-lg font-bold text-fg">
               กิจกรรมล่าสุดของคุณ
@@ -88,9 +102,11 @@ export default async function ProfilePage() {
             {activity.length === 0 && <li className="text-sm text-muted">ยังไม่มีกิจกรรมที่บันทึก</li>}
             {activity.map((a: ActivityRow, i) => (
               <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1 text-sm">
-                <span className="font-bold text-fg">{a.action}</span>
+                <span className={`font-bold ${ACTION_TH[a.action] ? "text-fg" : "text-muted"}`}>
+                  {ACTION_TH[a.action] ?? a.action}
+                </span>
                 <span className="text-muted">
-                  {a.detail ? `${a.detail} · ` : ""}
+                  {a.detail ? `${DETAIL_TH[a.detail] ?? a.detail} · ` : ""}
                   {THAI_TIME.format(new Date(a.created_at))}
                 </span>
               </li>

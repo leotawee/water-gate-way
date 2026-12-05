@@ -82,7 +82,7 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
       ) : (
         <span
           aria-hidden="true"
-          className="grid size-20 shrink-0 place-items-center rounded-2xl bg-surface-2 text-xl font-bold text-muted"
+          className="grid size-20 shrink-0 place-items-center rounded-full bg-tint-blue text-2xl font-bold text-accent"
         >
           {(row.display_name || row.email).slice(0, 1).toUpperCase()}
         </span>
@@ -207,7 +207,7 @@ export default function ProfileForm({ row }: { row: ProfileRow }) {
             อีเมล (ใช้เข้าสู่ระบบ — แก้ไม่ได้)
             <Input value={row.email} readOnly className="w-full opacity-60" />
           </label>
-          <div className="flex items-center gap-3 sm:col-span-2">
+          <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
             <Button type="submit" disabled={pending} className="disabled:cursor-not-allowed disabled:opacity-60">
               {pending ? "กำลังบันทึก…" : "บันทึกข้อมูลติดต่อ"}
             </Button>

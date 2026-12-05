@@ -29,10 +29,14 @@ export default function DetectionCard({ personCount, live = true }: { personCoun
             )}
           </div>
         </div>
-        <p className={`text-4xl leading-none font-bold tabular-nums ${unknown ? "text-muted" : seen ? "text-warn" : "text-fg"}`}>
-          {unknown ? "—" : personCount}
-          <span className="ml-1.5 text-sm font-bold text-muted">คน</span>
-        </p>
+        {/* WHY no bare dash when unknown: a lone "— คน" floating at the far edge read as broken data;
+            the ไม่ทราบสถานะ pill (left) already carries the unknown state. */}
+        {!unknown && (
+          <p className={`text-4xl leading-none font-bold tabular-nums ${seen ? "text-warn" : "text-fg"}`}>
+            {personCount}
+            <span className="ml-1.5 text-sm font-bold text-muted">คน</span>
+          </p>
+        )}
       </div>
     </section>
   );
