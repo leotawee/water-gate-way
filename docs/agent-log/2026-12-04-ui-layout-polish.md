@@ -268,3 +268,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Decisive check:** restored lg:grid-cols-[minmax(0,1fr)_360px], restarted the server, curl'd the served chunk — the rule IS emitted (alongside the dashboard's minmax classes); a fresh browser tab renders 592px 360px with equal bottoms.
 - **Real cause of the earlier failures:** the dev browser held the old CSS chunk in cache — Turbopack reuses the same chunk URL across restarts, so reloads served stale styles. New classes "needing a restart" and "commas not compiling" were both wrong; the fix for verification is a fresh tab / cache-busted CSS fetch.
 - Lesson: when a Tailwind class "doesn't generate", curl the served CSS before theorising, and distrust the old tab's cache across dev-server restarts.
+
+## [04:45] Activity log removed from /profile entirely
+
+- **Action:** Leo's final call — dropped the log, the query, the Thai label maps, and the ActivityCard/rail/details from profile/page.tsx; back to a single max-w-2xl form card. Admin keeps /admin/logs.
+- **Verified:** page renders form-only (no "กิจกรรมล่าสุด" in DOM); tsc/eslint/507 tests green.
+- **Lesson:** three iterations (inline -> rail -> removed) — cheap intermediate steps still cost churn; ask the end state first when a stakeholder proposes incremental layouts.
