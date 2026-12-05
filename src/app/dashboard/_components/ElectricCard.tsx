@@ -6,10 +6,10 @@ import { NO_CURRENT_HOLD_MS, noCurrentWhilePumpOn } from "./noCurrent";
 import Reading from "./Reading";
 
 const ROWS = [
-  { key: "voltage", label: "แรงดัน", digits: 1, unit: "V", tint: "" },
-  { key: "current", label: "กระแส", digits: 2, unit: "A", tint: "" },
-  { key: "frequency", label: "ความถี่", digits: 2, unit: "Hz", tint: "" },
-  { key: "power", label: "กำลังไฟ", digits: 1, unit: "W", tint: "" },
+  { key: "voltage", label: "แรงดัน", digits: 1, unit: "V", tint: "bg-tint-cream" },
+  { key: "current", label: "กระแส", digits: 2, unit: "A", tint: "bg-tint-peach" },
+  { key: "frequency", label: "ความถี่", digits: 2, unit: "Hz", tint: "bg-tint-blue" },
+  { key: "power", label: "กำลังไฟ", digits: 1, unit: "W", tint: "bg-tint-sky" },
 ] as const;
 
 const PHASE_NAMES = ["R", "S", "T"] as const;
@@ -54,8 +54,8 @@ export default function ElectricCard({
       </CardTitle>
       <dl className="mt-3 space-y-2">
         {ROWS.map((r) => (
-          <div key={r.key} className={`flex items-baseline justify-between gap-4 rounded-none border-2 border-ink px-3 py-2.5 odd:bg-surface-2 [&:nth-child(2)]:bg-surface-2 [&:nth-child(4)]:bg-surface-2`}>
-            <dt className="text-sm font-bold text-fg">{r.label}</dt>
+          <div key={r.key} className={`flex items-baseline justify-between gap-4 rounded-xl px-3 py-2.5 ${r.tint}`}>
+            <dt className="text-sm text-muted">{r.label}</dt>
             <dd>
               <Reading value={pzem?.[r.key] ?? null} digits={r.digits} unit={r.unit} color={c} />
             </dd>

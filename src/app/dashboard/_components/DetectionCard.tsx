@@ -1,6 +1,6 @@
 import { EyeScanIcon } from "@solar-icons/react/linear/eye-scan";
 import CardTitle from "@/components/CardTitle";
-import InstrumentChip from "./InstrumentChip";
+import StatePill from "@/components/StatePill";
 
 /** AI person count from the Pi's detector. It renders its own tile because a person near the gate is the one
  *  reading that changes the tile's tint: seen = warn surface, otherwise the plain panel. */
@@ -10,8 +10,8 @@ export default function DetectionCard({ personCount, live = true }: { personCoun
   return (
     <section
       aria-labelledby="detection-heading"
-      className={`min-w-0 rounded-none border-2 p-5 transition-colors duration-(--dur-base) ${
-        seen ? "border-warn bg-transparent" : "border-fg bg-transparent"
+      className={`min-w-0 rounded-2xl border p-5 transition-colors duration-(--dur-base) ${
+        seen ? "border-warn bg-warn-soft" : "border-border bg-surface"
       }`}
     >
       <div className="flex items-center justify-between gap-4">
@@ -21,11 +21,11 @@ export default function DetectionCard({ personCount, live = true }: { personCoun
           </CardTitle>
           <div role="status">
             {unknown ? (
-              <InstrumentChip tone="unknown">ไม่ทราบสถานะ</InstrumentChip>
+              <StatePill tone="unknown">ไม่ทราบสถานะ</StatePill>
             ) : seen ? (
-              <InstrumentChip tone="warn">พบคน</InstrumentChip>
+              <StatePill tone="warn">พบคน</StatePill>
             ) : (
-              <InstrumentChip tone="off">ไม่พบคน</InstrumentChip>
+              <StatePill tone="off">ไม่พบคน</StatePill>
             )}
           </div>
         </div>
