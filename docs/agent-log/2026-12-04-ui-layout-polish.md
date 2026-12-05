@@ -187,3 +187,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** ElectricCard / FloatSwitchCard / WireBreakCard got instr-frame module frames (Leo: "background หายไปไหน"); row frames demoted to light separators (outer frame owns the structure).
 - **Result:** tsc/eslint clean; browser verified.
 - **Lesson:** frame the module, separate the rows — two levels, never double-frame.
+
+## [01:35] Aligned module bottoms in the sensor grid
+
+- **Action:** ElectricCard section gains h-full flex-col — its frame now stretches across the row-span like floats/wire (bottoms were 473 vs 491).
+- **Why:** Leo — "จัด layout ไม่เท่ากัน" — measured with DOM rects.
+- **Lesson:** when a frame stops stretching after a restyle, check for the lost h-full on the section that used to flex.

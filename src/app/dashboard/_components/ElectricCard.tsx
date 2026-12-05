@@ -48,7 +48,7 @@ export default function ElectricCard({
   // WHY: stale readings stay visible but muted, so an old value is never mistaken for a live one.
   const c = live ? "text-fg" : "text-muted";
   return (
-    <section aria-labelledby="electric-heading" className="instr-frame p-5">
+    <section aria-labelledby="electric-heading" className="instr-frame flex h-full min-w-0 flex-col p-5">
       <CardTitle id="electric-heading" icon={BoltIcon}>
         ไฟฟ้า (PZEM)
       </CardTitle>
