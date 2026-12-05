@@ -15,7 +15,7 @@ const TONE: Record<Exclude<PillTone, "unknown">, { pill: string; dot: string }> 
 export default function StatePill({ tone, children }: { tone: PillTone; children: React.ReactNode }) {
   if (tone === "unknown") {
     return (
-      <Badge className="rounded-none border border-dashed border-unknown bg-surface text-muted">
+      <Badge className="border border-dashed border-unknown bg-surface text-muted">
         <span className="size-2 shrink-0 rounded-full border-[1.5px] border-unknown" aria-hidden="true" />
         {children}
       </Badge>

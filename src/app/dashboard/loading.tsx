@@ -1,7 +1,7 @@
 /* Skeleton of the live dashboard's REAL shape (AppHeader, title row, receivedAt line, camera strip,
    AI count + instrument tiles, water panel, 420px control rail) so the streamed
    content swaps in without a layout jump. Flat static blocks: no shimmer, no animation. */
-const block = "rounded bg-surface-2";
+const block = "rounded bg-transparent-2";
 
 export default function Loading() {
   return (
@@ -9,7 +9,7 @@ export default function Loading() {
       <span className="sr-only">กำลังโหลด</span>
 
       {/* White AppHeader (the shared chrome) */}
-      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
+      <header className="flex h-14 items-center justify-between border-b border-border bg-transparent px-4 sm:px-6">
         <div className={`${block} h-6 w-32`} />
         <div className={`${block} h-6 w-40`} />
       </header>
@@ -30,17 +30,17 @@ export default function Loading() {
         {/* Cameras: three tiles across from 640px (phones stack) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} aria-hidden="true" className="aspect-video rounded-2xl bg-black" />
+            <div key={i} aria-hidden="true" className="aspect-video rounded-none bg-black" />
           ))}
         </div>
 
         {/* Readings: AI count, tall electric tile, floats + wire-break (same placement as the live grid) */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr]">
-          <section aria-hidden="true" className="rounded-2xl border border-border bg-surface p-5 lg:col-start-2 lg:row-start-1">
+          <section aria-hidden="true" className="rounded-none border border-border bg-transparent p-5 lg:col-start-2 lg:row-start-1">
             <div className="flex items-center justify-between gap-4">
               <div className="space-y-2">
                 <div className={`${block} h-4 w-28`} />
-                <div className={`${block} h-6 w-20 rounded-full`} />
+                <div className={`${block} h-6 w-20 rounded-none`} />
               </div>
               <div className={`${block} h-9 w-14`} />
             </div>
@@ -49,7 +49,7 @@ export default function Loading() {
             <section
               key={k}
               aria-hidden="true"
-              className={`rounded-2xl border border-border bg-surface p-5 ${
+              className={`rounded-none border border-border bg-transparent p-5 ${
                 i === 0 ? "lg:col-start-1 lg:row-span-2 lg:row-start-1" : "hidden md:block lg:col-start-2 lg:row-start-2"
               }`}
             >
@@ -69,7 +69,7 @@ export default function Loading() {
         {/* Water level + detection beside the 420px control rail from lg */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
           <div className="min-w-0 space-y-6">
-            <section aria-hidden="true" className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+            <section aria-hidden="true" className="rounded-none border border-border bg-transparent p-5 sm:p-6">
               <div className={`${block} mb-4 h-5 w-20`} />
               <div className="grid grid-cols-1 gap-8 md:grid-cols-[auto_minmax(0,1fr)]">
                 <div className={`${block} h-60 w-[72px]`} />
@@ -80,12 +80,12 @@ export default function Loading() {
 
           {/* Control rail: brand header, mode segment, four device rows with status line */}
           <aside aria-hidden="true" className="min-w-0">
-            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+            <div className="border-2 border-fg bg-transparent">
               <div className="bg-brand px-5 py-3.5">
                 <div className={`${block} h-5 w-24 bg-white/15`} />
               </div>
               <div className="border-b border-rule px-5 py-4">
-                <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
+                <div className="grid grid-cols-3 gap-1 rounded-none bg-transparent-2 p-1">
                   {Array.from({ length: 3 }, (_, i) => (
                     <div key={i} className="h-12" />
                   ))}
@@ -96,7 +96,7 @@ export default function Loading() {
                   <div key={i} className="py-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className={`${block} h-5 w-24`} />
-                      <div className={`${block} h-5 w-16 rounded-full`} />
+                      <div className={`${block} h-5 w-16 rounded-none`} />
                     </div>
                     <div className="mt-2.5 grid grid-cols-2 gap-2">
                       <div className={`${block} h-11`} />
