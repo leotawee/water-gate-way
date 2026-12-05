@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BellRingIcon } from "@solar-icons/react/linear/bell-ring";
 import { HandIcon } from "@solar-icons/react/linear/hand";
-import InstrumentChip from "./InstrumentChip";
+import StatePill from "@/components/StatePill";
 import type { Command } from "@/lib/control/commands";
 
 const BANGKOK_TIME = new Intl.DateTimeFormat("en-GB", {
@@ -113,13 +113,13 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
   };
 
   const statePill = triggered ? (
-    <InstrumentChip tone="danger">ไซเรนเปิดอัตโนมัติ</InstrumentChip>
+    <StatePill tone="danger">ไซเรนเปิดอัตโนมัติ</StatePill>
   ) : silenced ? (
-    <InstrumentChip tone="warn">ปิดชั่วคราว (บำรุงรักษา)</InstrumentChip>
+    <StatePill tone="warn">ปิดชั่วคราว (บำรุงรักษา)</StatePill>
   ) : windowOk ? (
-    <InstrumentChip tone="off">เฝ้าระวัง ไม่พบคน</InstrumentChip>
+    <StatePill tone="off">เฝ้าระวัง ไม่พบคน</StatePill>
   ) : (
-    <InstrumentChip tone="off">พร้อมเฝ้าระวัง 21:00–06:00</InstrumentChip>
+    <StatePill tone="off">พร้อมเฝ้าระวัง 21:00–06:00</StatePill>
   );
 
   const detail = triggered
@@ -134,7 +134,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
     <div className="py-3">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className={`grid size-10 shrink-0 place-items-center rounded-none transition-colors duration-(--dur-base) ${triggered ? "bg-danger-soft text-danger" : "bg-off-soft text-off"}`}>
+          <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-(--dur-base) ${triggered ? "bg-danger-soft text-danger" : "bg-off-soft text-off"}`}>
             <BellRingIcon className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -148,7 +148,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
             <button
               type="button"
               onClick={silence}
-              className="inline-flex min-h-11 w-full min-w-20 items-center justify-center gap-1.5 rounded-none border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto"
+              className="inline-flex min-h-11 w-full min-w-20 items-center justify-center gap-1.5 rounded-xl border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto"
             >
               <HandIcon className="size-4" aria-hidden="true" />
               ปิดชั่วคราว
@@ -157,7 +157,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
               <button
                 type="button"
                 onClick={rearm}
-                className="inline-flex min-h-11 w-full min-w-20 items-center justify-center rounded-none border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto"
+                className="inline-flex min-h-11 w-full min-w-20 items-center justify-center rounded-xl border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto"
               >
                 กลับสู่อัตโนมัติ
               </button>

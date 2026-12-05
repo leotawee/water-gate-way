@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { WaterdropIcon } from "@solar-icons/react/linear/waterdrop";
 import AppHeader from "@/components/AppHeader";
 import { useGateStatus } from "@/hooks/useGateStatus";
 import { isStale } from "@/lib/telemetry/stale";
@@ -15,7 +16,7 @@ import WaterLevelChart from "./_components/WaterLevelChart";
 import DetectionCard from "./_components/DetectionCard";
 import ControlPanel from "./_components/ControlPanel";
 import LevelGauge, { formatReceived } from "./_components/LevelGauge";
-import InstrumentChip from "./_components/InstrumentChip";
+import CardTitle from "@/components/CardTitle";
 import { Button } from "@/components/ui/button";
 
 type Props = { gate: Gate; role: SessionUser["role"] };
@@ -62,13 +63,18 @@ function TitleRow({
       <div className="flex flex-wrap items-center gap-2">
         {status ??
           (stale ? (
-            <InstrumentChip tone="danger">ขาดการเชื่อมต่อ</InstrumentChip>
+            <span className="pill bg-danger-soft text-danger">
+              <span className="size-2 rounded-full bg-danger" aria-hidden="true" />
+              ขาดการเชื่อมต่อ
+            </span>
           ) : (
-            <InstrumentChip tone="on">ออนไลน์</InstrumentChip>
+            <span className="pill bg-on-soft text-on">
+              <span className="size-2 rounded-full bg-on" aria-hidden="true" />
+              ออนไลน์
+            </span>
           ))}
-        {/* Clock: an ink-framed mono instrument readout, square like every module. */}
         <span
-          className="min-w-[5.5rem] border-2 border-fg bg-surface px-3 py-2 text-center font-mono text-sm font-bold text-fg tabular-nums"
+          className="min-w-[5.5rem] rounded-xl bg-surface-2 px-3 py-2 text-center text-sm font-bold text-fg tabular-nums"
           aria-label="เวลาปัจจุบัน"
         >
           {now === null ? "--:--:--" : clock.format(now)}
@@ -78,6 +84,9 @@ function TitleRow({
   );
 }
 
+const TILE =
+  "min-w-0 rounded-2xl border border-border bg-surface p-5";
+
 function LiveDashboard({ gate, role }: Props) {
   const now = useNow();
   const { status, conn } = useGateStatus(gate.id);
@@ -86,7 +95,7 @@ function LiveDashboard({ gate, role }: Props) {
   const received = formatReceived(status?.receivedAt ?? null);
 
   return (
-    <div className="instr-grid flex min-h-dvh flex-col bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg">
       <AppHeader active={null} role={role} />
       <main
         id="main"
@@ -104,8 +113,7 @@ function LiveDashboard({ gate, role }: Props) {
         <CameraGrid gateId={gate.id} />
 
         {/* WHY: the AI count leads the readings (a person near the gate is the alert), electric takes the tall left
-            tile, floats and wire-break share the row under it. DOM order = phone order: AI, electric, floats, wire.
-            Each card is a self-contained instrument module (instr-frame + MOD strip) owned by its component. */}
+            tile, floats and wire-break share the row under it. DOM order = phone order: AI, electric, floats, wire. */}
         <section aria-labelledby="readings-heading" id="sensor-grid">
           <h2 id="readings-heading" className="sr-only">
             ค่าที่วัดได้
@@ -114,12 +122,16 @@ function LiveDashboard({ gate, role }: Props) {
             <div className="lg:col-start-2 lg:row-start-1">
               <DetectionCard personCount={status?.personCount ?? null} live={live} />
             </div>
-            <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <div className={`${TILE} lg:col-start-1 lg:row-span-2 lg:row-start-1`}>
               <ElectricCard pzem={status?.pzem ?? null} devices={status?.devices ?? null} live={live} />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-start-2 lg:row-start-2">
-              <FloatSwitchCard live={live} />
-              <WireBreakCard wireBreak={status?.wireBreak ?? null} live={live} />
+              <div className={TILE + " flex flex-col"}>
+                <FloatSwitchCard live={live} />
+              </div>
+              <div className={TILE + " flex flex-col"}>
+                <WireBreakCard wireBreak={status?.wireBreak ?? null} live={live} />
+              </div>
             </div>
           </div>
         </section>
@@ -127,11 +139,14 @@ function LiveDashboard({ gate, role }: Props) {
         {/* WHY: both columns stretch to the taller one, so the water panel and the control panel end on the same line. */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
           <div className="flex min-w-0 flex-col">
-            <section aria-labelledby="water-level-heading" className="instr-frame flex flex-1 flex-col">
-              <div className="instr-strip px-4 py-2">
-                <h2 id="water-level-heading">MOD-08 · ระดับน้ำ</h2>
-              </div>
-              <div className="grid flex-1 grid-cols-1 gap-6 p-5 sm:p-6 md:grid-cols-[auto_minmax(0,1fr)]">
+            <section
+              aria-labelledby="water-level-heading"
+              className={`${TILE} flex flex-1 flex-col sm:p-6`}
+            >
+              <CardTitle id="water-level-heading" as="h2" icon={WaterdropIcon} className="mb-4 text-base">
+                ระดับน้ำ
+              </CardTitle>
+              <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
                 <LevelGauge
                   liquid={status?.radar.liquid ?? null}
                   airGap={status?.radar.airGap ?? null}
@@ -163,7 +178,7 @@ function LiveDashboard({ gate, role }: Props) {
 function NoDevice({ gate, role }: { gate: Gate; role: SessionUser["role"] }) {
   const now = useNow();
   return (
-    <div className="instr-grid flex min-h-dvh flex-col bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg">
       {/* WHY the same AppHeader as LiveDashboard: switching a gate to "มีอุปกรณ์" must not swap
           the page's whole chrome — pre-install and live read as one surface. The pill says what IS
           true here (not installed); telemetry never flows, so "online" would be a lie. */}
@@ -176,9 +191,14 @@ function NoDevice({ gate, role }: { gate: Gate; role: SessionUser["role"] }) {
           gate={gate}
           stale
           now={now}
-          status={<InstrumentChip tone="unknown">ยังไม่ติดตั้งอุปกรณ์</InstrumentChip>}
+          status={
+            <span className="pill bg-surface-2 text-muted">
+              <span className="size-2 rounded-full border border-muted" aria-hidden="true" />
+              ยังไม่ติดตั้งอุปกรณ์
+            </span>
+          }
         />
-        <section className="instr-frame p-6 text-center sm:p-8">
+        <section className="rounded-2xl border border-border bg-surface p-6 text-center sm:p-8">
           <h2 className="text-base font-bold text-fg">ประตูนี้ยังไม่มีเซนเซอร์หรือกล้อง</h2>
           <p className="mx-auto mt-2 max-w-prose text-sm text-fg">
             เมื่อติดตั้งบอร์ด STM32 และกล้องแล้ว ผู้ดูแลระบบเปิด &ldquo;มีอุปกรณ์&rdquo; ในหน้าจัดการประตูน้ำ หน้านี้จะแสดงระดับน้ำ
@@ -188,11 +208,11 @@ function NoDevice({ gate, role }: { gate: Gate; role: SessionUser["role"] }) {
             พิกัด {gate.lat.toFixed(4)}, {gate.lng.toFixed(4)}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <Button variant="outline" className="rounded-none" asChild>
+            <Button variant="outline" asChild>
               <Link href="/">กลับไปแผนที่</Link>
             </Button>
             {role === "admin" && (
-              <Button variant="outline" className="rounded-none" asChild>
+              <Button variant="outline" asChild>
                 <Link href="/admin/gates">จัดการประตูน้ำ</Link>
               </Button>
             )}

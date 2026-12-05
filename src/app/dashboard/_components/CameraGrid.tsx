@@ -1,8 +1,7 @@
 import Go2RTCPlayer from "@/components/Go2RTCPlayer";
 import { camerasFor } from "@/lib/gates";
 
-/** The camera feeds. WHY: the column count follows the camera count (3 across from 640px), so no cell is orphaned.
- *  Instrument world: each feed is a module — white 2px ink frame, ink strip "MOD-0N · กล้อง N", black video well. */
+/** The camera feeds. WHY: the column count follows the camera count (3 across from 640px), so no cell is orphaned. */
 export default function CameraGrid({ gateId }: { gateId: string }) {
   const cameras = camerasFor(gateId);
   return (
@@ -19,15 +18,8 @@ export default function CameraGrid({ gateId }: { gateId: string }) {
       >
         {/* WHY: labelled by position (กล้อง 1…), never by the raw stream id. */}
         {cameras.map((src, i) => (
-          <div key={src} id={`camera-stream-${src}`} className="instr-frame basis-[88%] shrink-0 snap-center sm:basis-auto">
-            <div className="instr-strip px-3 py-1.5">
-              <span>
-                MOD-0{i + 1} · กล้อง {i + 1}
-              </span>
-            </div>
-            <div className="aspect-video bg-black">
-              <Go2RTCPlayer streamName={src} label={`กล้อง ${i + 1}`} />
-            </div>
+          <div key={src} id={`camera-stream-${src}`} className="aspect-video basis-[88%] shrink-0 snap-center overflow-hidden rounded-2xl bg-black sm:basis-auto">
+            <Go2RTCPlayer streamName={src} label={`กล้อง ${i + 1}`} />
           </div>
         ))}
       </div>
