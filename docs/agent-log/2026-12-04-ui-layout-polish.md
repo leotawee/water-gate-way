@@ -236,3 +236,8 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** default dialog width back to sm:max-w-sm (384px) — 320px left ~276px content, less than two nowrap buttons (ยกเลิก + สลับเป็นควบคุมเอง ≈ 305px).
 - **Verified:** logout confirm (longest label ยืนยันออกจากระบบ) at 1365px: footer overflow 0, description 1 line, buttons side-by-side under the rule. 507 tests pass.
 - **Lesson:** a width token set from a one-button sample breaks two-button footers; verify the widest footer variant.
+
+## [03:40] Chart legend on theme tokens
+
+- **Action:** REFS entries carry cls "text-warn border-warn"/"text-danger border-danger"; legend dropped both inline style props. Hex CHART.* stays only for the Recharts SVG stroke (SVG can't read CSS variables).
+- **Verified:** computed legend colors match tokens (rgb(163,82,7)/rgb(180,35,27)); tsc clean.

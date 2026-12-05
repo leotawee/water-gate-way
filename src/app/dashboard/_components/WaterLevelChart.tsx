@@ -66,8 +66,10 @@ const formatTooltip = (value: TooltipValueType | undefined): [string, string] =>
    The zones behind them (ReferenceArea below) are tinted at ~5% — visible as regions,
    quiet enough that the blue water body stays the loudest thing on the plot. */
 const REFS = [
-  { y: LEVEL_WARN_M, color: CHART.warn, label: `ระดับเตือน ${LEVEL_WARN_M} ม.` },
-  { y: LEVEL_DANGER_M, color: CHART.danger, label: `ระดับอันตราย ${LEVEL_DANGER_M} ม.` },
+  // WHY cls: the legend is plain HTML, so it uses theme tokens; color (hex) exists only for
+  // the SVG stroke, which cannot read CSS variables.
+  { y: LEVEL_WARN_M, color: CHART.warn, cls: "text-warn border-warn", label: `ระดับเตือน ${LEVEL_WARN_M} ม.` },
+  { y: LEVEL_DANGER_M, color: CHART.danger, cls: "text-danger border-danger", label: `ระดับอันตราย ${LEVEL_DANGER_M} ม.` },
 ];
 
 /** History of the stored water levels (the last 24 rows), with the CSV export of the same table. */
@@ -118,8 +120,8 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
           {/* WHY: a legend row instead of in-plot labels — labels anchored to the threshold lines
               collide with the flat data line and the axes whenever levels sit near a boundary. */}
           {REFS.map((r) => (
-            <span key={r.y} className="flex items-center gap-1.5 text-xs font-bold" style={{ color: r.color }}>
-              <span aria-hidden="true" className="inline-block h-0 w-5 border-t-2 border-dashed" style={{ borderColor: r.color }} />
+            <span key={r.y} className={`flex items-center gap-1.5 text-xs font-bold ${r.cls}`}>
+              <span aria-hidden="true" className="inline-block h-0 w-5 border-t-2 border-dashed" />
               {r.label}
             </span>
           ))}
