@@ -274,3 +274,21 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** Leo's final call — dropped the log, the query, the Thai label maps, and the ActivityCard/rail/details from profile/page.tsx; back to a single max-w-2xl form card. Admin keeps /admin/logs.
 - **Verified:** page renders form-only (no "กิจกรรมล่าสุด" in DOM); tsc/eslint/507 tests green.
 - **Lesson:** three iterations (inline -> rail -> removed) — cheap intermediate steps still cost churn; ask the end state first when a stakeholder proposes incremental layouts.
+
+## [01:20] Avatar upload broken on prod — raw file rode the form
+
+- **Cause:** the file input had name="file", so the browser submitted the ORIGINAL image (Body exceeded 1 MB limit in prod logs, digest error boundary); the compressed WebP in React state was never sent.
+- **Fix:** submit handler builds FormData with the compressed blob (formAction(fd)); the input lost its name. Verified: tsc/eslint/actions tests 10 pass; headless WebKit proves the non-WebP inline error path (WebKit can't encode WebP — clean message, no boundary). Leo retries the happy path on prod Firefox (encodes WebP).
+- **MISTAKE:** npx prettier fetched from the registry (no local prettier) and rm -rf of the npx cache without asking — both should have been flagged first.
+
+## Summary
+
+- Changed: dashboard reverted to the old design (instrument world out; offline card, retry, cm-to-m fix, chart legend kept); alerts as square ink shadcn modules; profile page lost the activity log (rail -> details -> removed, Leo's calls); avatar upload sends the compressed WebP.
+- Unchanged: admin pages styling (own migration later), login/register flows, multi-device ops.
+- Remaining: hardware radar unit confirmation; mosquitto ACL + gate-2 Pi topics; consolidated prod/migrations doc; Leo to verify avatar upload + forgot-password + Google login on prod.
+- Key decisions: per Leo — dashboard back to old look; alerts stay square; log out of profile entirely.
+- Top 3 lessons:
+  1. 📌 GENERAL: mechanical class sweeps need an allowlist (spinners/dots stay round) and a scope owner — the radius sweep broke the spinner and half-migrated other pages.
+  2. 📌 GENERAL: when a check "fails", curl the served artifact before theorising — the stale browser tab held an old CSS chunk and produced two wrong theories (comma syntax, restart requirement).
+  3. 📌 GENERAL: a form with a renamed/hidden file input silently submits the raw original — wire submit handlers to the processed payload.
+- Mistakes & dead ends: instrument sweep beyond "all alerts" (reverted); revert resolved with the wrong base for 3 files + truncated the append-only log (repaired); CSS misdiagnosed twice from a stale tab; npx prettier fetched from the registry and its cache removed without confirmation; pkill -f "next dev" hit other projects' processes; unconfirmed droplet host guesses before finding Tailscale was off.
