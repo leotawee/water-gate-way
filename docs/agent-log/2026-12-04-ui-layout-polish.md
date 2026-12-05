@@ -249,3 +249,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Verified:** tsc clean, eslint clean, 507 tests pass; browser shows the old rounded design with offline cards intact.
 - **Lesson:** when resolving a revert, "theirs" = the commit's PARENT per revert, and file-content resolution must use the same base for every file — mixing f4c0eb2^ (instrument v1) with 2b42091^ (pre-instrument) reintroduced the deleted InstrumentChip import and a truncated log.
 - MISTAKE: my first conflict resolutions used the wrong base for three files and overwrote the append-only log; caught by the review pass and fixed here.
+
+## [04:10] Profile: activity log becomes a right rail, equal-height cards
+
+- **Action:** profile page — lg: two-column grid (form 1fr + 360px rail), activity card in a right rail; on phones the same card collapses into <details> so the page stays short (Leo: log on the right, or collapsible — did both). Cards stretch to equal height (dropped items-start/sticky after Leo asked "why not even").
+- **Found en route:** base grid-cols-1 overrode the lg: variant (this CSS chunk orders base utilities AFTER variant media blocks) — removed the redundant base; and headless WebKit never paints text inside overflow-y-auto + max-h containers, so the inner scroll was dropped (rail ~450px, no scroll needed anyway).
+- **Note for later:** old profile.update rows show raw detail "name=-- phone=--" (DETAIL_TH has no entry) — data, not layout.
+- **Verified:** both cards t=140 b=710; mobile shows collapsed summary; tsc/eslint/507 tests green.
