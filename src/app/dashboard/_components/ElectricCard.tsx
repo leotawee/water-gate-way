@@ -48,13 +48,13 @@ export default function ElectricCard({
   // WHY: stale readings stay visible but muted, so an old value is never mistaken for a live one.
   const c = live ? "text-fg" : "text-muted";
   return (
-    <section aria-labelledby="electric-heading">
+    <section aria-labelledby="electric-heading" className="instr-frame p-5">
       <CardTitle id="electric-heading" icon={BoltIcon}>
         ไฟฟ้า (PZEM)
       </CardTitle>
       <dl className="mt-3 space-y-2">
         {ROWS.map((r) => (
-          <div key={r.key} className={`flex items-baseline justify-between gap-4 rounded-none border-2 border-ink px-3 py-2.5 odd:bg-surface-2 [&:nth-child(2)]:bg-surface-2 [&:nth-child(4)]:bg-surface-2`}>
+          <div key={r.key} className={`flex items-baseline justify-between gap-4 rounded-none border-b border-rule px-3 py-2 last:border-b-0 odd:bg-surface-2`}>
             <dt className="text-sm font-bold text-fg">{r.label}</dt>
             <dd>
               <Reading value={pzem?.[r.key] ?? null} digits={r.digits} unit={r.unit} color={c} />

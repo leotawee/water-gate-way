@@ -181,3 +181,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Also confirmed live:** telemetry still sends 245.5 m (fix undeployed); local MQTT reaches the broker.
 - **Result:** tsc/eslint clean, 507 tests; screenshots verified.
 - **Lesson:** a blind class-rename script (bg-surface -> bg-transparent) invented a class that does not exist — grep the rename result for "transparent-2"-style nonsense before calling it done.
+
+## [01:20] Frames for the bare reading modules
+
+- **Action:** ElectricCard / FloatSwitchCard / WireBreakCard got instr-frame module frames (Leo: "background หายไปไหน"); row frames demoted to light separators (outer frame owns the structure).
+- **Result:** tsc/eslint clean; browser verified.
+- **Lesson:** frame the module, separate the rows — two levels, never double-frame.
