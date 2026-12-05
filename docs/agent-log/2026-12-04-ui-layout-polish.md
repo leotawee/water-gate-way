@@ -193,3 +193,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** ElectricCard section gains h-full flex-col — its frame now stretches across the row-span like floats/wire (bottoms were 473 vs 491).
 - **Why:** Leo — "จัด layout ไม่เท่ากัน" — measured with DOM rects.
 - **Lesson:** when a frame stops stretching after a restyle, check for the lost h-full on the section that used to flex.
+
+## [02:00] Loading skeleton matched to the instrument world
+
+- **Action:** rewrote dashboard loading.tsx — framed modules with ink MOD strips, border-2 frames, square blocks only; dropped the last "rounded" grey blocks.
+- **Why:** Leo — "loading is still square wth" (the old skeleton flashed on every nav, mismatched with the new world).
+- **Result:** tsc clean; skeleton mirrors the live layout so the swap is invisible.
+- **Note:** advisory claimed the h-full log entry was missing from 84dee05 — false, git show --stat confirms both files committed.
