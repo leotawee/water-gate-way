@@ -218,3 +218,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 
 - **Action:** rounded-none moved from the Radix Slot child into <Button className> — cva's cn merge now strips rounded-md; DOM shows a single rounded-none, computed radius 0px.Kit diff clean (button/input/select untouched).
 - **Result:** tsc/eslint/tests all green.
+
+## [03:05] Layout pass: threshold labels out of the plot
+
+- **Action:** WaterLevelChart — ReferenceLine in-plot labels (insideTopLeft) collided with the flat data line and axes; moved to an HTML legend row in the header (dashed swatch + Thai label), plot lines unlabeled.
+- **Assessment evidence:** 24px section rhythm consistent (5 gaps measured), groups read in order on squint test, camera swipe-carousel on phones is intentional (snap-x, basis-88%), DOM/focus order agrees, targets h-11. Only defect: label collision.
+- **Result:** desktop + 390px verified; tsc/eslint/507 tests green. impeccable detect unavailable (no Chromium).
