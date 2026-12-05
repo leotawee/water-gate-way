@@ -97,7 +97,7 @@ export default async function ProfilePage() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-12 sm:px-6">
         <h1 className="text-[22px] leading-tight font-bold text-fg">โปรไฟล์ของฉัน</h1>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <section aria-labelledby="profile-edit-heading" className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
           <h2 id="profile-edit-heading" className="mb-3 text-lg font-bold text-fg">
             แก้ไขโปรไฟล์

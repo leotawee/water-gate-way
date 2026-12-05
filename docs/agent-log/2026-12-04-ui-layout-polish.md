@@ -262,3 +262,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** ActivityCard section h-full (grid stretch grows the aside, not the card); track stays lg:grid-cols-[1fr_360px].
 - **Found:** in this Tailwind v4 setup arbitrary values with commas inside minmax() do not generate (grid-cols-[minmax(0,1fr)_360px] missing from CSS while [1fr_360px] compiles) — TECH DEBT: revisit if a wide unbreakable child ever needs the min-width guard.
 - **Verified:** form and rail both t=140 b=710; tsc clean.
+
+## [04:35] CORRECTION: minmax arbitrary value was never broken
+
+- **Decisive check:** restored lg:grid-cols-[minmax(0,1fr)_360px], restarted the server, curl'd the served chunk — the rule IS emitted (alongside the dashboard's minmax classes); a fresh browser tab renders 592px 360px with equal bottoms.
+- **Real cause of the earlier failures:** the dev browser held the old CSS chunk in cache — Turbopack reuses the same chunk URL across restarts, so reloads served stale styles. New classes "needing a restart" and "commas not compiling" were both wrong; the fix for verification is a fresh tab / cache-busted CSS fetch.
+- Lesson: when a Tailwind class "doesn't generate", curl the served CSS before theorising, and distrust the old tab's cache across dev-server restarts.
