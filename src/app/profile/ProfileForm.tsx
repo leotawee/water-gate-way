@@ -91,14 +91,14 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
       <div className="min-w-0 text-sm">
         <form
           className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            // WHY: the browser would submit the raw original from the file input; we send the
-            // compressed 256px WebP from state instead (input has no name, so it rides along).
-            e.preventDefault();
-            if (!file) return;
-            const fd = new FormData();
-            fd.set("file", file);
-            formAction(fd);
+          action={(fd) => {
+            // WHY: the browser would submit the raw original from the file input; this action
+            // replaces it with the compressed 256px WebP from state (the input has no name, so
+            // the raw file is excluded from the payload).
+            if (file) {
+              fd.set("file", file);
+              formAction(fd);
+            }
           }}
         >
           <input
