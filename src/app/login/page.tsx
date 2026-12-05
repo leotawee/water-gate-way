@@ -53,7 +53,7 @@ export default async function LoginPage({
             </p>
           )}
           {google && (
-            <p role="status" className="anim-rise-in mb-5 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
+            <p role="status" className="anim-rise-in mb-5 rounded-none border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
               {google === "429" ? "พยายามบ่อยเกินไป ลองอีกครั้งในอีกสักครู่" : "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองอีกครั้ง"}
             </p>
           )}

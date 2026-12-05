@@ -1,34 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth/dal";
 import AppHeader from "@/components/AppHeader";
 import ProfileForm from "./ProfileForm";
 
 export const metadata: Metadata = { title: "โปรไฟล์ของฉัน" };
-
-const THAI_TIME = new Intl.DateTimeFormat("th-TH", {
-  timeZone: "Asia/Bangkok",
-  dateStyle: "short",
-  timeStyle: "short",
-  hour12: false,
-});
-
-// Audit rows store machine codes; show known ones in Thai, keep unknown codes as-is.
-const ACTION_TH: Record<string, string> = {
-  "login.ok": "เข้าสู่ระบบ",
-  "login.fail": "เข้าสู่ระบบไม่สำเร็จ",
-  "profile.update": "แก้ไขโปรไฟล์",
-  "password.reset": "รีเซ็ตรหัสผ่าน",
-  logout: "ออกจากระบบ",
-};
-const DETAIL_TH: Record<string, string> = {
-  invalid_credentials: "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
-  disabled: "บัญชีถูกปิดใช้งาน",
-  google: "ผ่าน Google",
-};
-
-type ActivityRow = { action: string; detail: string; created_at: string };
 
 export default async function ProfilePage() {
   const user = await requirePageUser("/profile");
@@ -52,19 +28,22 @@ export default async function ProfilePage() {
       }
     | undefined;
 
-  const { rows: activity } = await db.query(
-    "select action, detail, created_at from action_audit where user_id = $1 order by created_at desc limit 10",
-    [user.id],
-  );
-
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <AppHeader active="profile" role={user.role} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-12 sm:px-6">
-        <h1 className="text-[22px] leading-tight font-bold text-fg">โปรไฟล์ของฉัน</h1>
+        <h1 className="text-[22px] leading-tight font-bold text-fg">
+          โปรไฟล์ของฉัน
+        </h1>
 
-        <section aria-labelledby="profile-edit-heading" className="mt-8 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
-          <h2 id="profile-edit-heading" className="mb-3 text-lg font-bold text-fg">
+        <section
+          aria-labelledby="profile-edit-heading"
+          className="mt-8 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7"
+        >
+          <h2
+            id="profile-edit-heading"
+            className="mb-3 text-lg font-bold text-fg"
+          >
             แก้ไขโปรไฟล์
           </h2>
           {profile ? (
@@ -82,36 +61,6 @@ export default async function ProfilePage() {
           ) : (
             <p className="text-sm text-danger">โหลดข้อมูลโปรไฟล์ไม่สำเร็จ</p>
           )}
-        </section>
-
-        <section aria-labelledby="activity-heading" className="mt-6 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="activity-heading" className="text-lg font-bold text-fg">
-              กิจกรรมล่าสุดของคุณ
-            </h2>
-            {user.role === "admin" && (
-              <Link
-                href="/admin/logs"
-                className="text-sm font-bold text-fg underline underline-offset-2 hover:no-underline"
-              >
-                ดูทั้งหมด (ผู้ดูแล)
-              </Link>
-            )}
-          </div>
-          <ul className="mt-3 space-y-2">
-            {activity.length === 0 && <li className="text-sm text-muted">ยังไม่มีกิจกรรมที่บันทึก</li>}
-            {activity.map((a: ActivityRow, i) => (
-              <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-1 text-sm">
-                <span className={`font-bold ${ACTION_TH[a.action] ? "text-fg" : "text-muted"}`}>
-                  {ACTION_TH[a.action] ?? a.action}
-                </span>
-                <span className="text-muted">
-                  {a.detail ? `${DETAIL_TH[a.detail] ?? a.detail} · ` : ""}
-                  {THAI_TIME.format(new Date(a.created_at))}
-                </span>
-              </li>
-            ))}
-          </ul>
         </section>
       </main>
     </div>

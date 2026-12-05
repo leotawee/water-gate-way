@@ -167,3 +167,110 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 
 - **Action:** merged all three subagent groups into one commit (3757ca0) and amended subject + log; separate commits were impossible because the first take() swept all subagent files.
 - **Why:** keep history honest — subject now names all three fixes.
+
+## [00:15] Instrument world: hollow outline grid + radar unit fix
+
+- **Action:** dashboard panels -> hollow outline (border-2 ink, transparent body) on a faint .instr-grid ground; all radii squared incl. StatePill->InstrumentChip swap in 5 dashboard files + .bg-instr-warn utility; ElectricCard zebra ink rows; Reading numerals text-xl mono; DetectionCard frame weight unified.
+- **Bug (real device):** radar liquid arrives in cm (245 seen = 2.45 m; canal history ~2.05 m confirms) while app assumed m. Fixed in parseStatus with a >8 m -> /100 heuristic (shortcut comment: confirm unit with hardware), 2 unit tests added (507 pass).
+- **Why:** Leo's Firefox feedback — grid hollow outline, rounded leftovers, 245 m.
+- **Lesson:** fixtures lie when hardware drifts; a "245 m" reading is a unit-contract bug, catch it at parse, not in the gauge.
+
+## [01:10] Leo's three fixes on the instrument pilot
+
+- **Action:** panel bodies white-filled inside the ink frame (hollow = page ground only); fixed a broken bg-transparent-2 class my sed created (mode group lost its ground — why buttons stopped reading as buttons); mode buttons now bordered white with hover; StatePill unknown squared (kept dashed).
+- **Also confirmed live:** telemetry still sends 245.5 m (fix undeployed); local MQTT reaches the broker.
+- **Result:** tsc/eslint clean, 507 tests; screenshots verified.
+- **Lesson:** a blind class-rename script (bg-surface -> bg-transparent) invented a class that does not exist — grep the rename result for "transparent-2"-style nonsense before calling it done.
+
+## [01:20] Frames for the bare reading modules
+
+- **Action:** ElectricCard / FloatSwitchCard / WireBreakCard got instr-frame module frames (Leo: "background หายไปไหน"); row frames demoted to light separators (outer frame owns the structure).
+- **Result:** tsc/eslint clean; browser verified.
+- **Lesson:** frame the module, separate the rows — two levels, never double-frame.
+
+## [01:35] Aligned module bottoms in the sensor grid
+
+- **Action:** ElectricCard section gains h-full flex-col — its frame now stretches across the row-span like floats/wire (bottoms were 473 vs 491).
+- **Why:** Leo — "จัด layout ไม่เท่ากัน" — measured with DOM rects.
+- **Lesson:** when a frame stops stretching after a restyle, check for the lost h-full on the section that used to flex.
+
+## [02:00] Loading skeleton matched to the instrument world
+
+- **Action:** rewrote dashboard loading.tsx — framed modules with ink MOD strips, border-2 frames, square blocks only; dropped the last "rounded" grey blocks.
+- **Why:** Leo — "loading is still square wth" (the old skeleton flashed on every nav, mismatched with the new world).
+- **Result:** tsc clean; skeleton mirrors the live layout so the swap is invisible.
+- **Note:** advisory claimed the h-full log entry was missing from 84dee05 — false, git show --stat confirms both files committed.
+
+## [02:10] Camera spinner re-rounded (radius sweep casualty)
+
+- **Action:** Go2RTCPlayer spinner back to rounded-full — the radius sweep had squared it ("loading is still square wth").
+- **Verified:** NoDevice page already wears instr-frame; offline card state works; spinner class correct (couldn't catch it mid-window on a dead local stream — code-checked).
+- **Lesson:** mechanical sweeps need an allowlist of "must stay round": spinners, LEDs, avatars.
+
+## [02:40] All alerts converted to the instrument world
+
+- **Action:** alert-dialog + dialog become square ink frames (border-2, no shadow, fg/40 scrim, square media chip, square action buttons via rounded-none!); the four form error/warn banners (login, forgot, reset, admin banner) gain a 4px left rule.
+- **Scope guard:** Leo said "all alerts" — kit base (button/input/select) was briefly squared then reverted; other pages keep their radius tiers until their own migration (DESIGN.md: dashboard leads).
+- **Verified:** command-fail dialog computed borderRadius 0px; eslint clean; 507 tests pass.
+- **Lesson:** cn here is clsx-only (no tailwind-merge) — later classes don't win; use rounded-none! to defeat a kit base. Kit-wide sweeps need explicit owner approval even when the change "obviously" fits.
+
+## [02:50] Alert button override moved to Button level
+
+- **Action:** rounded-none moved from the Radix Slot child into <Button className> — cva's cn merge now strips rounded-md; DOM shows a single rounded-none, computed radius 0px.Kit diff clean (button/input/select untouched).
+- **Result:** tsc/eslint/tests all green.
+
+## [03:05] Layout pass: threshold labels out of the plot
+
+- **Action:** WaterLevelChart — ReferenceLine in-plot labels (insideTopLeft) collided with the flat data line and axes; moved to an HTML legend row in the header (dashed swatch + Thai label), plot lines unlabeled.
+- **Assessment evidence:** 24px section rhythm consistent (5 gaps measured), groups read in order on squint test, camera swipe-carousel on phones is intentional (snap-x, basis-88%), DOM/focus order agrees, targets h-11. Only defect: label collision.
+- **Result:** desktop + 390px verified; tsc/eslint/507 tests green. impeccable detect unavailable (no Chromium).
+
+## [03:20] Alert dialog recomposed as one module
+
+- **Action:** Leo screenshot showed the command-fail dialog scattered (chip left, centered text, lone button). Rebuilt alert-dialog primitives: header = icon-left / title+description-right grid at ALL sizes (dropped the mobile-centered + sm: override split), compact 320px width on sm+, footer gains a top rule.
+- **Why:** the old header had place-items-center text-center on phones and three sm: group-data variants on desktop — two different compositions, neither cohesive with the chip.
+- **Result:** verified 390px (button stacks full-width under the rule) and 1365px (module, button right). tsc/eslint/507 tests green.
+
+## [03:30] Alert width restored for two-button footers
+
+- **Action:** default dialog width back to sm:max-w-sm (384px) — 320px left ~276px content, less than two nowrap buttons (ยกเลิก + สลับเป็นควบคุมเอง ≈ 305px).
+- **Verified:** logout confirm (longest label ยืนยันออกจากระบบ) at 1365px: footer overflow 0, description 1 line, buttons side-by-side under the rule. 507 tests pass.
+- **Lesson:** a width token set from a one-button sample breaks two-button footers; verify the widest footer variant.
+
+## [03:40] Chart legend on theme tokens
+
+- **Action:** REFS entries carry cls "text-warn border-warn"/"text-danger border-danger"; legend dropped both inline style props. Hex CHART.* stays only for the Recharts SVG stroke (SVG can't read CSS variables).
+- **Verified:** computed legend colors match tokens (rgb(163,82,7)/rgb(180,35,27)); tsc clean.
+
+## [03:55] Leo asked for the old dashboard back; function kept
+
+- **Action:** reverted the three instrument-world styling commits (2b42091/f4c0eb2/5ab0763) as 49739f3/1ef3834/8f83d3e; kept parseStatus cm->m, camera offline card + retry, spinner round, chart legend. Repair commit restores ControlPanel/DetectionCard/ElectricCard/loading to the 7b7dd4a-era design and the truncated log.
+- **Why:** Leo: "ปรับหน้า dashboard ให้เป็นแบบเดิม แต่ยังคง function" — offline warn/retry actually predates the pilot (7b7dd4a), so the revert keeps it for free.
+- **Verified:** tsc clean, eslint clean, 507 tests pass; browser shows the old rounded design with offline cards intact.
+- **Lesson:** when resolving a revert, "theirs" = the commit's PARENT per revert, and file-content resolution must use the same base for every file — mixing f4c0eb2^ (instrument v1) with 2b42091^ (pre-instrument) reintroduced the deleted InstrumentChip import and a truncated log.
+- MISTAKE: my first conflict resolutions used the wrong base for three files and overwrote the append-only log; caught by the review pass and fixed here.
+
+## [04:10] Profile: activity log becomes a right rail, equal-height cards
+
+- **Action:** profile page — lg: two-column grid (form 1fr + 360px rail), activity card in a right rail; on phones the same card collapses into <details> so the page stays short (Leo: log on the right, or collapsible — did both). Cards stretch to equal height (dropped items-start/sticky after Leo asked "why not even").
+- **Found en route:** base grid-cols-1 overrode the lg: variant (this CSS chunk orders base utilities AFTER variant media blocks) — removed the redundant base; and headless WebKit never paints text inside overflow-y-auto + max-h containers, so the inner scroll was dropped (rail ~450px, no scroll needed anyway).
+- **Note for later:** old profile.update rows show raw detail "name=-- phone=--" (DETAIL_TH has no entry) — data, not layout.
+- **Verified:** both cards t=140 b=710; mobile shows collapsed summary; tsc/eslint/507 tests green.
+
+## [04:20] Rail card h-full + track note
+
+- **Action:** ActivityCard section h-full (grid stretch grows the aside, not the card); track stays lg:grid-cols-[1fr_360px].
+- **Found:** in this Tailwind v4 setup arbitrary values with commas inside minmax() do not generate (grid-cols-[minmax(0,1fr)_360px] missing from CSS while [1fr_360px] compiles) — TECH DEBT: revisit if a wide unbreakable child ever needs the min-width guard.
+- **Verified:** form and rail both t=140 b=710; tsc clean.
+
+## [04:35] CORRECTION: minmax arbitrary value was never broken
+
+- **Decisive check:** restored lg:grid-cols-[minmax(0,1fr)_360px], restarted the server, curl'd the served chunk — the rule IS emitted (alongside the dashboard's minmax classes); a fresh browser tab renders 592px 360px with equal bottoms.
+- **Real cause of the earlier failures:** the dev browser held the old CSS chunk in cache — Turbopack reuses the same chunk URL across restarts, so reloads served stale styles. New classes "needing a restart" and "commas not compiling" were both wrong; the fix for verification is a fresh tab / cache-busted CSS fetch.
+- Lesson: when a Tailwind class "doesn't generate", curl the served CSS before theorising, and distrust the old tab's cache across dev-server restarts.
+
+## [04:45] Activity log removed from /profile entirely
+
+- **Action:** Leo's final call — dropped the log, the query, the Thai label maps, and the ActivityCard/rail/details from profile/page.tsx; back to a single max-w-2xl form card. Admin keeps /admin/logs.
+- **Verified:** page renders form-only (no "กิจกรรมล่าสุด" in DOM); tsc/eslint/507 tests green.
+- **Lesson:** three iterations (inline -> rail -> removed) — cheap intermediate steps still cost churn; ask the end state first when a stakeholder proposes incremental layouts.

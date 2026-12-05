@@ -66,8 +66,10 @@ const formatTooltip = (value: TooltipValueType | undefined): [string, string] =>
    The zones behind them (ReferenceArea below) are tinted at ~5% — visible as regions,
    quiet enough that the blue water body stays the loudest thing on the plot. */
 const REFS = [
-  { y: LEVEL_WARN_M, color: CHART.warn, label: `ระดับเตือน ${LEVEL_WARN_M} ม.` },
-  { y: LEVEL_DANGER_M, color: CHART.danger, label: `ระดับอันตราย ${LEVEL_DANGER_M} ม.` },
+  // WHY cls: the legend is plain HTML, so it uses theme tokens; color (hex) exists only for
+  // the SVG stroke, which cannot read CSS variables.
+  { y: LEVEL_WARN_M, color: CHART.warn, cls: "text-warn border-warn", label: `ระดับเตือน ${LEVEL_WARN_M} ม.` },
+  { y: LEVEL_DANGER_M, color: CHART.danger, cls: "text-danger border-danger", label: `ระดับอันตราย ${LEVEL_DANGER_M} ม.` },
 ];
 
 /** History of the stored water levels (the last 24 rows), with the CSV export of the same table. */
@@ -114,6 +116,16 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
     <div className="flex min-h-0 min-w-0 flex-col">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <CardTitle icon={ChartIcon}>ประวัติ 24 ค่าล่าสุด</CardTitle>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {/* WHY: a legend row instead of in-plot labels — labels anchored to the threshold lines
+              collide with the flat data line and the axes whenever levels sit near a boundary. */}
+          {REFS.map((r) => (
+            <span key={r.y} className={`flex items-center gap-1.5 text-xs font-bold ${r.cls}`}>
+              <span aria-hidden="true" className="inline-block h-0 w-5 border-t-2 border-dashed" />
+              {r.label}
+            </span>
+          ))}
+        </div>
         <Button variant="outline" size="sm" className="min-h-11" asChild>
           <a id="download-graph-data" href={`/api/water-level/download?gate=${encodeURIComponent(gateId)}`} download={`water_levels_${gateId}.csv`}>
             <FileDownloadIcon className="size-4" aria-hidden="true" />
@@ -206,9 +218,6 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
                   y={r.y}
                   stroke={r.color}
                   strokeDasharray="4 3"
-                  // WHY: inside positions keep every label inside the SVG, so long Thai threshold
-                  // labels can never be clipped off the chart edge at narrow widths.
-                  label={{ value: r.label, position: "insideTopLeft", fill: r.color, fontSize: 12 }}
                 />
               ))}
               {/* Straight segments: a smoothed curve would invent levels between readings.

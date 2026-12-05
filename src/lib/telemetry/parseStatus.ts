@@ -120,7 +120,11 @@ export function parseStatus(payload: unknown, now: Date): GateStatus | null {
     }
 
     const r = obj(payload.radar);
-    out.radar = { liquid: num(r.liquid), airGap: first(num(r.air), num(r.distance)) };
+    // shortcut: the live STM32 radar reports cm (245 seen on prod = 2.45 m, matching the ~2 m canal history)
+    // while the fixtures and gauge use m; anything above the 8 m gauge scale cannot be metres, so scale down.
+    // Confirm the radar's true unit with hardware and remove this.
+    const toM = (v: number | null) => (v === null ? null : v > 8 ? v / 100 : v);
+    out.radar = { liquid: toM(num(r.liquid)), airGap: toM(first(num(r.air), num(r.distance))) };
 
     const f = obj(payload.float);
     setFloat("f1", f.f1);
