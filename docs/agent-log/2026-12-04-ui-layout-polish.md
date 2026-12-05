@@ -213,3 +213,8 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Scope guard:** Leo said "all alerts" — kit base (button/input/select) was briefly squared then reverted; other pages keep their radius tiers until their own migration (DESIGN.md: dashboard leads).
 - **Verified:** command-fail dialog computed borderRadius 0px; eslint clean; 507 tests pass.
 - **Lesson:** cn here is clsx-only (no tailwind-merge) — later classes don't win; use rounded-none! to defeat a kit base. Kit-wide sweeps need explicit owner approval even when the change "obviously" fits.
+
+## [02:50] Alert button override moved to Button level
+
+- **Action:** rounded-none moved from the Radix Slot child into <Button className> — cva's cn merge now strips rounded-md; DOM shows a single rounded-none, computed radius 0px.Kit diff clean (button/input/select untouched).
+- **Result:** tsc/eslint/tests all green.
