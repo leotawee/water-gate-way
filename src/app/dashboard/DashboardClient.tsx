@@ -22,6 +22,16 @@ import { Button } from "@/components/ui/button";
 type Props = { gate: Gate; role: SessionUser["role"] };
 
 /** Wall-clock ms, ticking every second; null until mounted (avoids a server/client clock mismatch). */
+
+/** Relative age for the received line: the operator needs "how stale", the title keeps the clock. */
+function formatAge(iso: string, nowMs: number): string {
+  const s = Math.max(0, Math.round((nowMs - new Date(iso).getTime()) / 1000));
+  if (s < 90) return `เมื่อ ${s} วิที่แล้ว`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `เมื่อ ${m} นาทีที่แล้ว`;
+  return `เมื่อ ${Math.floor(m / 60)} ชม. ${m % 60} นาทีที่แล้ว`;
+}
+
 function useNow(): number | null {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -92,7 +102,8 @@ function LiveDashboard({ gate, role }: Props) {
   const { status, conn } = useGateStatus(gate.id);
   const stale = now === null || isStale(status, conn, now);
   const live = !stale;
-  const received = formatReceived(status?.receivedAt ?? null);
+  const receivedIso = status?.receivedAt ?? null;
+  const received = formatReceived(receivedIso);
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
@@ -103,9 +114,14 @@ function LiveDashboard({ gate, role }: Props) {
       >
         <TitleRow gate={gate} stale={stale} now={now} />
         {/* WHY: the time is the telemetry's own receivedAt, never the wall clock, so a dead feed cannot look fresh. */}
-        <p className="text-sm text-muted tabular-nums">
-          {received
-            ? `อุปกรณ์รายงานล่าสุด ${received}`
+        {/* WHY: relative age is what the operator needs ("how stale?"); the absolute clock stays in title. */}
+        <p
+          className="text-sm text-muted tabular-nums"
+          title={received ? `รายงานล่าสุด ${received}` : undefined}
+
+        >
+          {receivedIso && now
+            ? `อุปกรณ์รายงาน${formatAge(receivedIso, now)}`
             : "ยังไม่ได้รับข้อมูลจากอุปกรณ์"}
         </p>
 

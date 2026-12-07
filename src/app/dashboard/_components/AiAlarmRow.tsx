@@ -181,6 +181,8 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
           </label>
           <span aria-hidden="true">·</span>
           <span>เวลาไทย {now === null ? "--:--" : BANGKOK_TIME.format(new Date(now))}</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-bold text-warn">เฝ้าระวังทำงานเฉพาะเมื่อเปิดหน้านี้ค้างไว้</span>
         </p>
       )}
     </div>

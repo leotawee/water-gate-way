@@ -62,7 +62,7 @@ function DialogContent({
         className={cn(
           // WHY max-h + overflow-y: tall dialogs (gate config with its map, user config) exceeded
           // a phone viewport and clipped top and bottom with unreachable fields.
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain gap-4 rounded-none border-2 border-fg bg-surface p-5 text-sm text-fg duration-150 sm:max-w-sm sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain gap-4 rounded-2xl bg-popover p-5 text-sm text-popover-foreground shadow-xl duration-150 sm:max-w-sm sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}

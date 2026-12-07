@@ -30,7 +30,7 @@ export default function ForgotForm() {
         />
       </div>
       {state?.error === "rate_limited" && (
-        <p role="alert" className="rounded-none border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
+        <p role="alert" className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
           พยายามบ่อยเกินไป ลองอีกครั้งในอีกประมาณ {Math.ceil(state.retryAfterSec / 60)} นาที
         </p>
       )}
