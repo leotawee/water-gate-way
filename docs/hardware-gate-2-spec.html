@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec ติดตั้ง Pi ตู้ที่ 2 (gate-2) · Water Gate Way</title>
+</head>
+<body style="font-family:sans-serif;max-width:720px;margin:2rem auto;line-height:1.8;padding:0 1rem">
+
+<h1>Spec: ติดตั้ง Pi ตู้ที่ 2 (<code>gate-2</code>)</h1>
+<p>เอกสารนี้สำหรับทีม hardware ติดตั้ง Pi ของตู้ที่ 2 ให้ต่อเข้าระบบ Water Gate Way ได้ถูกต้องตั้งแต่ครั้งแรก
+ระบบฝั่งเว็บรองรับหลายตู้เรียบร้อย ทุกอย่างแยกตาม <strong>gate id</strong> — สิ่งเดียวที่ต้องเคร่งครัดคือชื่อ topic และชื่อ stream ต้องตรงตามนี้เป๊ะ</p>
+
+<h2>0) สร้างตู้ในระบบก่อน (สำคัญ — ทำก่อนเปิด Pi)</h2>
+<ol>
+  <li>ผู้ดูแลเข้า <code>/admin/gates</code> → เพิ่มประตูน้ำใหม่ ตั้ง id เป็น <code>gate-2</code> (ระบบรับเฉพาะรูปแบบ <code>gate-&lt;เลข 1-4 หลัก&gt;</code>)</li>
+  <li>วาง URL กล้อง go2rtc ของตู้ใหม่ใน dialog (ดูข้อ 4)</li>
+  <li>Pi ที่ publish <strong>ก่อน</strong>สร้างตู้ ระบบจะทิ้งข้อมูลทิ้งคำสั่งทันที (มีเพดานกัน id ปลอม)</li>
+</ol>
+
+<h2>1) MQTT — broker เดียวกับ gate-1</h2>
+<ul>
+  <li>host/port/credentials: ใช้ค่าเดียวกับที่ Pi gate-1 ใช้อยู่ (คัดลอกจาก config เดิมได้เลย)</li>
+  <li><strong>Status:</strong> publish <code>stm32/gate-2/status</code> — JSON เหมือนที่ gate-1 ส่งอยู่, QoS 0, ความถี่เท่าเดิม</li>
+  <li><strong>Command:</strong> subscribe <code>stm32/gate-2/cmd</code> — payload เป็นข้อความล้วนสั้น ๆ <em>(ไม่ใช่ JSON ไม่มี newline)</em> cmd_node เดิมของ Pi รองรับอยู่แล้ว:</li>
+</ul>
+<table border="1" cellpadding="6" style="border-collapse:collapse">
+  <tr><th>payload</th><th>ความหมาย</th></tr>
+  <tr><td><code>AUTO</code> / <code>MANUAL</code> / <code>OFF</code></td><td>โหมดควบคุม (status ต้องรายงานโหมดกลับมาเป็นคำเดียวกัน)</td></tr>
+  <tr><td><code>P1</code> / <code>P0</code></td><td>ปั๊ม เปิด/ปิด</td></tr>
+  <tr><td><code>A1</code> / <code>A0</code></td><td>ไซเรน เปิด/ปิด</td></tr>
+  <tr><td><code>L1</code> / <code>L0</code></td><td>ไฟ เปิด/ปิด</td></tr>
+  <tr><td><code>R1</code> / <code>R0</code></td><td>รีเลย์ เปิด/ปิด</td></tr>
+</table>
+<ul>
+  <li><strong>Person detector:</strong> publish <code>stm32/gate-2/person</code> — JSON <code>{"person_count": &lt;จำนวน&gt;</code>}</li>
+  <li>QoS 0 ทั้งหมด (ระบบยอมรับแบบ fire-and-forget, status stream คือการยืนยัน)</li>
+</ul>
+
+<h2>2) รูปแบบ JSON ของ status</h2>
+<p>ใช้ฟอร์แมตเดียวกับที่ gate-1 ส่งอยู่<strong>ตัวต่อตัว</strong> (คัดลอกโครงสร้างมาได้เลย) อย่างน้อยต้องมี:</p>
+<pre>
+{
+  "radar": { "liquid": 245, "air": 55 },      // หน่วยเป็นอะไร ยืนยันกลับมาให้ชัด (ข้อ 3)
+  "float": { "f1": true, "f2": false, "f3": true },
+  "pzem":  { "v": 220.1, "i": 1.2, "freq": 50.0, "power": 260.0 },
+  "person_count": 0
+}
+</pre>
+<ul>
+  <li>ระบบรับทั้งฟอร์แมต nested (<code>stm32.PZEM…</code>) และ flat — เลือกแบบเดียวแล้วใช้ให้คงที่ทุกแพ็กเก็ต</li>
+  <li>ค่าที่เซนเซอร์ไหนไม่ตอบ ให้ส่ง <code>null</code> หรือไม่ส่ง key นั้น (ระบบแสดง "—") ห้ามส่ง 0 ปลอม</li>
+</ul>
+
+<h2>3) ⚠️ หน่วยของ radar — ต้องตอบกลับ</h2>
+<p>ตอนนี้ระบบใช้ heuristic: ค่าที่ <strong>&gt; 8 ถือว่าเป็นเซนติเมตรและหาร 100 อัตโนมัติ</strong> (ค่า 245 → 2.45 ม. ตรงประวัติน้ำ ~2 ม.)
+กรุณายืนยันหน่วยจริงของเซนเซอร์ (cm หรือ m) กลับมาให้ทีมเว็บ จะได้ตัด heuristic ทิ้งและคำนวณตรง ๆ</p>
+
+<h2>4) กล้อง (go2rtc บน Pi gate-2)</h2>
+<p>ตั้ง stream ใน <code>go2rtc.yml</code> ของ Pi gate-2 โดยใช้ชื่อ<strong>ต้องตรงเป๊ะ</strong> (ชื่อนี้คือ allowlist ฝั่งเว็บ):</p>
+<pre>
+streams:
+  gate2-office1: rtsp://…
+  gate2-office2: rtsp://…
+  gate2-office3: rtsp://…
+</pre>
+<p>แล้ววาง URL ตามนั้นลงใน dialog "เพิ่มประตูน้ำใหม่" ของ gate-2 (3 กล้อง ตามลำดับ กล้อง 1-3)</p>
+
+<h2>5) ห้ามเด็ดขาด</h2>
+<ul>
+  <li><strong>ห้าม publish ไป topic เก่า</strong> (<code>stm32/status/all</code>, <code>stm32/cmd</code>, <code>water/gate/person</code>) — ระบบจะนับเป็นข้อมูลของ gate-1 ทั้งหมด ทำน้ำระดับ/คำสั่งเพี้ยนทั้งระบบ</li>
+  <li>ห้าม publish topic ตู้อื่น เช่น <code>stm32/gate-1/status</code></li>
+  <li>ห้ามใส่รหัสลับ/URL ภายในใน payload</li>
+</ul>
+
+<h2>6) เช็ครับงาน (ทำครบ 3 ข้อ)</h2>
+<ol>
+  <li>เปิดหน้า dashboard ของ gate-2 — ค่าเซนเซอร์ขึ้นภายใน ~10 วินาที</li>
+  <li>กดสั่งอุปกรณ์จากหน้าเว็บ (สวิตช์ไฟ/ปั๊ม) — Pi ต้องรับ command ตาม log ฝั่ง Pi และสถานะกลับมาตรง</li>
+  <li>กล้องทั้ง 3 ช่องเล่นได้บน dashboard (สลับกล้อง 1-3)</li>
+</ol>
+
+<p style="color:#666">จัดทำโดยทีมเว็บ · อ้างอิงโค้ด: <code>src/lib/telemetry/topics.ts</code>, <code>parseStatus.ts</code>, <code>src/lib/gates.ts</code>, <code>src/lib/control/commands.ts</code></p>
+</body>
+</html>
