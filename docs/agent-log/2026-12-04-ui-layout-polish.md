@@ -292,3 +292,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
   2. 📌 GENERAL: when a check "fails", curl the served artifact before theorising — the stale browser tab held an old CSS chunk and produced two wrong theories (comma syntax, restart requirement).
   3. 📌 GENERAL: a form with a renamed/hidden file input silently submits the raw original — wire submit handlers to the processed payload.
 - Mistakes & dead ends: instrument sweep beyond "all alerts" (reverted); revert resolved with the wrong base for 3 files + truncated the append-only log (repaired); CSS misdiagnosed twice from a stale tab; npx prettier fetched from the registry and its cache removed without confirmation; pkill -f "next dev" hit other projects' processes; unconfirmed droplet host guesses before finding Tailscale was off.
+
+## [02:30] Hardware spec for gate-2 Pi
+
+- **Action:** docs/hardware-gate-2-spec.html (TH one-pager, opened from ~/Downloads) — canonical topics stm32/gate-2/{status,cmd,person}, bare-string command table (AUTO/MANUAL/OFF, P1/P0, A1/A0, L1/L0, R1/R0), status JSON shape, radar-unit question back to hardware, go2rtc gate2-office1..3 stream names, create-gate-before-publishing order, legacy-topic ban, 3-point acceptance.
+- **Source-checked against:** topics.ts, parseStatus.ts, gates.ts camera map, control/commands.ts, forward.ts (bare-string payload).
+- **Also verified:** droplet mosquitto still allow_anonymous with no acl_file reference — no topic enforcement, gate-2 unblocked; broker lockdown stays on the ops debt list.
