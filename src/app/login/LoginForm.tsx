@@ -67,7 +67,7 @@ export default function LoginForm({ next, showForgot }: { next: string; showForg
       {error && (
         <p
           role="alert"
-          className="anim-rise-in flex items-start gap-2 rounded-none border-l-4 border-danger bg-danger-soft px-3 py-2.5 text-sm font-bold text-danger"
+          className="anim-rise-in flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm font-bold text-danger"
         >
           <DangerCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>

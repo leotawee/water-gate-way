@@ -298,3 +298,11 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Action:** docs/hardware-gate-2-spec.html (TH one-pager, opened from ~/Downloads) — canonical topics stm32/gate-2/{status,cmd,person}, bare-string command table (AUTO/MANUAL/OFF, P1/P0, A1/A0, L1/L0, R1/R0), status JSON shape, radar-unit question back to hardware, go2rtc gate2-office1..3 stream names, create-gate-before-publishing order, legacy-topic ban, 3-point acceptance.
 - **Source-checked against:** topics.ts, parseStatus.ts, gates.ts camera map, control/commands.ts, forward.ts (bare-string payload).
 - **Also verified:** droplet mosquitto still allow_anonymous with no acl_file reference — no topic enforcement, gate-2 unblocked; broker lockdown stays on the ops debt list.
+
+## [03:00] Critique round (dual-agent) -> radius decision + top-3 fixes
+
+- **Critique:** dual-agent (CritA design review / CritB static sweep + parent detector CLI) — 31.5/40; report persisted to .impeccable/critique/2026-12-07T11-45-35Z__app.md.
+- **Leo's calls:** radius first, ROUND everywhere (drop the instrument dialog language), top-3 scope.
+- **Changed:** alert-dialog + dialog skins back to rounded-2xl bg-popover shadow-xl (module layout kept); form banners back to rounded-md (no left rule); siren watch banner "เฝ้าระวังทำงานเฉพาะเมื่อเปิดหน้านี้ค้างไว้" in AiAlarmRow; telemetry received line now relative ("เมื่อ X วิที่แล้ว", absolute in title) via formatAge on receivedAt ISO.
+- **Verified:** tsc clean, eslint 0 errors, 507 tests pass. WebKit DOM bridge wedged all session — visual confirm blocked, fallback = static assertions + Leo eyeballs prod after deploy.
+- **Remaining from critique:** email overflow admin/users, dialog h3 skip-level, telemetry-age threshold tint, demo-checkbox flag, undo window for pump, "ยืนยัน OFF" wording.
