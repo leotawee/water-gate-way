@@ -85,6 +85,8 @@ type Props = {
   stale: boolean;
   /** Viewer mode: the same panel and state readouts, no command buttons, notes or fetch. */
   readOnly?: boolean;
+  /** WHY: the demo toggle defeats the night window — only admins may offer it. */
+  isAdmin?: boolean;
 };
 
 /** Does the device report what this note asked for? */
@@ -98,7 +100,7 @@ function reached(note: Note, devices: Devices | null, mode: GateMode | null): bo
  *  WHY: buttons stay enabled when stale; the server is authoritative and an operator may need to
  *  act during an outage. Each row keeps its OWN note, so a second command never erases the first
  *  row's confirmation or timeout. */
-export default function ControlPanel({ gateId, devices, personCount, mode, stale, readOnly = false }: Props) {
+export default function ControlPanel({ gateId, devices, personCount, mode, stale, readOnly = false, isAdmin = false }: Props) {
   const [sending, setSending] = useState<Partial<Record<Key, Command>>>({});
   const [notes, setNotes] = useState<Notes>({});
   const [error, setError] = useState<string | null>(null);
@@ -317,6 +319,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
           personCount={personCount}
           alarm={devices?.alarm ?? null}
           canControl={!readOnly}
+          isAdmin={isAdmin}
           stale={stale}
           onCommand={(cmd) => void sendCommand(cmd)}
         />
@@ -393,7 +396,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
                 void sendCommand("OFF");
               }}
             >
-              ยืนยัน OFF
+              ยืนยันปิดระบบ
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
