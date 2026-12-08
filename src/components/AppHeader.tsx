@@ -3,10 +3,10 @@ import Link from "next/link";
 import type { Icon } from "@solar-icons/react/lib/types";
 import { MapIcon } from "@solar-icons/react/linear/map";
 import { PhoneIcon } from "@solar-icons/react/linear/phone";
-import { UserIcon } from "@solar-icons/react/linear/user";
 import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
 import type { SessionUser } from "@/lib/auth/session";
 import LogoutButton from "@/components/LogoutButton";
+import ProfileModalButton from "@/components/ProfileModalButton";
 
 interface AppHeaderProps {
   /** Which top-level section is open; that nav item is marked. Null on a gate's dashboard. */
@@ -49,9 +49,7 @@ export default function AppHeader({ active, role }: AppHeaderProps) {
           <NavItem href="/" icon={MapIcon} label="แผนที่" current={active === "map"}>
             <span className="sr-only sm:not-sr-only">แผนที่</span>
           </NavItem>
-          <NavItem href="/profile" icon={UserIcon} label="โปรไฟล์" current={active === "profile"}>
-            <span className="sr-only sm:not-sr-only">โปรไฟล์</span>
-          </NavItem>
+          <ProfileModalButton current={active === "profile"} />
           {role !== "viewer" && (
             <NavItem href="/contacts" icon={PhoneIcon} label="ติดต่อ" current={active === "contacts"}>
               <span className="sr-only sm:not-sr-only">ติดต่อ</span>

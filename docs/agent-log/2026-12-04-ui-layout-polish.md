@@ -313,3 +313,9 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **False positive:** UserConfigDialog h3 sections — DialogTitle renders h2 first, order correct; no change.
 - **Verified:** tsc clean, eslint 0 errors, 507 tests pass. WebKit DOM bridge failed every attempt this session (server 200) — visual confirm deferred to prod.
 - **Deferred:** pump undo window (needs product decision on confirm vs undo); radar unit answer from hardware.
+
+## [05:00] Profile becomes a modal from the navbar
+
+- **Action:** ProfileModalButton (client) replaces the profile NavItem — same nav look, opens a Dialog with ProfileForm; fetchProfile server action supplies the row (actions.ts); /profile route kept as deep link. NavItem's UserIcon import dropped from AppHeader.
+- **React 19 note:** setState-in-effect lint flagged the synchronous reset — "loading" is the initial state so the reset was redundant; states now loading/failed/row.
+- **Verified:** tsc clean, eslint 0 errors, 507 tests pass. WebKit bridge failed all visual attempts (third session-stretch) — Leo confirms on prod.
