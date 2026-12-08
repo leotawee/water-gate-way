@@ -160,7 +160,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
                         {u.display_name ?? u.email}
                         {self && <span className="ml-2 font-normal text-muted">(คุณ)</span>}
                       </span>
-                      {u.display_name && <span className="text-xs text-muted">{u.email}</span>}
+                      {u.display_name && <span className="block break-all text-xs text-muted">{u.email}</span>}
                       <span className="text-xs text-muted">
                         {u.phone || u.line_id ? (
                           <>

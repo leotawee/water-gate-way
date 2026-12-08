@@ -35,13 +35,15 @@ type Props = {
   alarm: boolean | null;
   /** false for viewers: they see the state, only operator/admin can silence. */
   canControl: boolean;
+  /** WHY: the demo toggle defeats the night window — never offer it to operators. */
+  isAdmin?: boolean;
   /** true = telemetry feed stale: suppress auto-fire AND auto-stop (siren stays on = safe direction). */
   stale: boolean;
   /** Send A1 (auto) / A0 (silence) on the normal authenticated command path. */
   onCommand: (cmd: Command) => void;
 };
 
-export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCommand }: Props) {
+export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = false, stale, onCommand }: Props) {
   const [now, setNow] = useState<number | null>(null);
   const [demoAllDay, setDemoAllDay] = useState(false);
   // Detection episodes: one episode = one absent -> present transition of the person count.
@@ -170,6 +172,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
 
       {canControl && (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[3.25rem] text-sm text-muted">
+          {isAdmin && (
           <label className="flex cursor-pointer items-center gap-1.5">
             <input
               type="checkbox"
@@ -179,6 +182,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, stale, onCo
             />
             โหมดทดลอง (demo): ไม่จำกัดช่วงเวลา
           </label>
+          )}
           <span aria-hidden="true">·</span>
           <span>เวลาไทย {now === null ? "--:--" : BANGKOK_TIME.format(new Date(now))}</span>
           <span aria-hidden="true">·</span>

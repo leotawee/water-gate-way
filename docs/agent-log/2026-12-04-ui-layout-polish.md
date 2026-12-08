@@ -306,3 +306,10 @@ the admin agent also live-verified against a throwaway Postgres it started and r
 - **Changed:** alert-dialog + dialog skins back to rounded-2xl bg-popover shadow-xl (module layout kept); form banners back to rounded-md (no left rule); siren watch banner "เฝ้าระวังทำงานเฉพาะเมื่อเปิดหน้านี้ค้างไว้" in AiAlarmRow; telemetry received line now relative ("เมื่อ X วิที่แล้ว", absolute in title) via formatAge on receivedAt ISO.
 - **Verified:** tsc clean, eslint 0 errors, 507 tests pass. WebKit DOM bridge wedged all session — visual confirm blocked, fallback = static assertions + Leo eyeballs prod after deploy.
 - **Remaining from critique:** email overflow admin/users, dialog h3 skip-level, telemetry-age threshold tint, demo-checkbox flag, undo window for pump, "ยืนยัน OFF" wording.
+
+## [04:00] Full impeccable pass — remaining critique findings fixed
+
+- **Changed:** admin/users email span block break-all (overflow-x fix); admin/logs Table wrapped in overflow-x-auto; "ยืนยัน OFF" -> "ยืนยันปิดระบบ"; demo checkbox gated to isAdmin (ControlPanel isAdmin prop -> AiAlarmRow); received line tints amber bold at 2/3 of the 30s stale window (STALE_WARN_S).
+- **False positive:** UserConfigDialog h3 sections — DialogTitle renders h2 first, order correct; no change.
+- **Verified:** tsc clean, eslint 0 errors, 507 tests pass. WebKit DOM bridge failed every attempt this session (server 200) — visual confirm deferred to prod.
+- **Deferred:** pump undo window (needs product decision on confirm vs undo); radar unit answer from hardware.

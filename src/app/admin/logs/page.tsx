@@ -155,6 +155,7 @@ export default async function AdminLogsPage({ searchParams }: Props) {
           </FilterForm>
         </div>
 
+        <div className="overflow-x-auto">
         <Table className="min-w-full text-sm">
           <TableHeader className="text-left text-sm text-muted">
             <TableRow className="border-rule hover:bg-transparent">
@@ -195,6 +196,7 @@ export default async function AdminLogsPage({ searchParams }: Props) {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </AdminShell>
   );

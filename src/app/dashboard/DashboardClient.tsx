@@ -5,7 +5,9 @@ import Link from "next/link";
 import { WaterdropIcon } from "@solar-icons/react/linear/waterdrop";
 import AppHeader from "@/components/AppHeader";
 import { useGateStatus } from "@/hooks/useGateStatus";
-import { isStale } from "@/lib/telemetry/stale";
+import { isStale, STALE_MS } from "@/lib/telemetry/stale";
+
+const STALE_WARN_S = (STALE_MS / 1000) * (2 / 3); // WHY: amber at 2/3 of the stale window, so going stale is anticipated.
 import type { Gate } from "@/lib/gates";
 import type { SessionUser } from "@/lib/auth/session";
 import CameraGrid from "./_components/CameraGrid";
@@ -103,6 +105,7 @@ function LiveDashboard({ gate, role }: Props) {
   const stale = now === null || isStale(status, conn, now);
   const live = !stale;
   const receivedIso = status?.receivedAt ?? null;
+  const ageSec = receivedIso && now !== null ? Math.max(0, (now - Date.parse(receivedIso)) / 1000) : null;
   const received = formatReceived(receivedIso);
 
   return (
@@ -116,9 +119,12 @@ function LiveDashboard({ gate, role }: Props) {
         {/* WHY: the time is the telemetry's own receivedAt, never the wall clock, so a dead feed cannot look fresh. */}
         {/* WHY: relative age is what the operator needs ("how stale?"); the absolute clock stays in title. */}
         <p
-          className="text-sm text-muted tabular-nums"
+          className={
+            ageSec !== null && ageSec >= STALE_WARN_S
+              ? "text-sm font-bold tabular-nums text-warn"
+              : "text-sm text-muted tabular-nums"
+          }
           title={received ? `รายงานล่าสุด ${received}` : undefined}
-
         >
           {receivedIso && now
             ? `อุปกรณ์รายงาน${formatAge(receivedIso, now)}`
@@ -183,6 +189,7 @@ function LiveDashboard({ gate, role }: Props) {
               mode={status?.mode ?? null}
               stale={stale}
               readOnly={role === "viewer"}
+              isAdmin={role === "admin"}
             />
           </aside>
         </div>
