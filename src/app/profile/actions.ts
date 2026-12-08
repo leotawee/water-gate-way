@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/dal";
+import type { ProfileRow } from "./ProfileForm";
 import { clientIp } from "@/lib/http/clientIp";
 import { isWebpBytes } from "@/lib/profile/webp";
 
@@ -60,6 +61,26 @@ export async function updateProfile(_prev: ProfileState, form: FormData): Promis
 
 // WHY 300 KB: the client compresses to a 256px WebP (~10-40 KB); anything bigger is not from our
 // compressor. WHY magic bytes: the declared mime type comes from the client and is not trusted.
+
+/** The profile row for the signed-in user, shaped for ProfileForm. Null when signed out or failed. */
+export async function fetchProfile(): Promise<ProfileRow | null> {
+  let user;
+  try {
+    user = await requireUser();
+  } catch {
+    return null;
+  }
+  const { rows } = await db.query(
+    `select email, role, display_name, phone, line_id,
+            (avatar_webp is not null) as has_avatar,
+            (extract(epoch from avatar_updated_at) * 1000)::bigint as avatar_version
+     from users where id = $1`,
+    [user.id],
+  );
+  const r = rows[0] as ProfileRow | undefined;
+  return r ?? null;
+}
+
 const MAX_AVATAR_BYTES = 300_000;
 
 export async function uploadAvatar(_prev: ProfileState, form: FormData): Promise<ProfileState> {

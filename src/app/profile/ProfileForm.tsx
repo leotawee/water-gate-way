@@ -10,7 +10,7 @@ import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type ProfileRow = {
+export type ProfileRow = {
   email: string;
   role: string;
   display_name: string | null;
