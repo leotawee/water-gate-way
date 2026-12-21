@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Working in this repo
+
+Two people contribute here, and a green merge to `main` deploys to production. Follow [CONTRIBUTING.md](CONTRIBUTING.md): work on a branch, open a pull request, never push to `main`, and run the CI gates (`npm run build`, `npm run typecheck`, `npm run lint`, `npm test`) before asking for a merge.
