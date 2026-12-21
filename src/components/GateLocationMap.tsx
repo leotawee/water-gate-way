@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "@/lib/map";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -33,20 +33,31 @@ export default function GateLocationMap({
     onPickRef.current = onPick;
   }, [onPick]);
   const readyRef = useRef(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: STYLE_URL,
-      center: [center.lng, center.lat],
-      zoom: marker ? 13 : 6,
-      maxBounds: THAILAND_BOUNDS,
-      minZoom: 5,
-      maxZoom: 17,
-      attributionControl: { compact: true },
-      fadeDuration: 0,
-    });
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: STYLE_URL,
+        center: [center.lng, center.lat],
+        zoom: marker ? 13 : 6,
+        maxBounds: THAILAND_BOUNDS,
+        minZoom: 5,
+        maxZoom: 17,
+        attributionControl: { compact: true },
+        fadeDuration: 0,
+      });
+    } catch (e) {
+      // WHY: MapLibre throws GPUInitializationError when the browser has no WebGL2 — the admin keeps
+      // the lat/lng inputs instead of the whole admin page hitting the error boundary.
+      console.error("[picker map] WebGL unavailable:", e);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the outcome is only known here, after the constructor ran.
+      setFailed(true);
+      return;
+    }
     mapRef.current = map;
     // WHY: a pin picker needs a way to zoom without a wheel or pinch (the dialog had none), and a
     // rotated map only confuses "tap to place".
@@ -114,5 +125,14 @@ export default function GateLocationMap({
     map.easeTo({ center: [center.lng, center.lat], zoom: Math.max(map.getZoom(), 13), duration: 600 });
   }, [center]);
 
+  if (failed)
+    return (
+      <div
+        role="status"
+        className="flex h-full w-full items-center justify-center bg-bg px-6 text-center text-sm text-muted"
+      >
+        เบราว์เซอร์นี้ไม่รองรับแผนที่ กรอกพิกัดในช่องละติจูดและลองจิจูดได้เลย
+      </div>
+    );
   return <div ref={containerRef} className="h-full w-full" />;
 }
