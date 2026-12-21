@@ -7,17 +7,21 @@ import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useWebGL2 } from "@/lib/webgl";
 
-const GateLocationMap = dynamic(() => import("./GateLocationMap"), {
-  ssr: false,
-  loading: () => (
-    <div className="h-full w-full">
-      <div className="flex h-full items-center justify-center">
-        <div className="size-8 rounded-full border-2 border-muted border-t-transparent animate-spin" aria-hidden="true" />
-      </div>
-      <span className="sr-only">กำลังโหลดแผนที่…</span>
+const loading = () => (
+  <div className="h-full w-full">
+    <div className="flex h-full items-center justify-center">
+      <div className="size-8 rounded-full border-2 border-muted border-t-transparent animate-spin" aria-hidden="true" />
     </div>
-  ),
+    <span className="sr-only">กำลังโหลดแผนที่…</span>
+  </div>
+);
+// WHY two maps: MapLibre needs WebGL2; browsers without GPU access get the Leaflet version.
+const GateLocationMap = dynamic(() => import("./GateLocationMap"), { ssr: false, loading });
+const GateLocationMapFallback = dynamic(() => import("./GateLocationMapFallback"), {
+  ssr: false,
+  loading,
 });
 
 const THAILAND = { lat: 15.1, lng: 101.0 };
@@ -64,6 +68,7 @@ export default function GateLocationPicker({ lat, lng }: { lat?: number; lng?: n
   }, [set]);
 
   const center = useMemo(() => pos ?? THAILAND, [pos]);
+  const Map = useWebGL2() ? GateLocationMap : GateLocationMapFallback;
 
   return (
     <>
@@ -74,7 +79,7 @@ export default function GateLocationPicker({ lat, lng }: { lat?: number; lng?: n
         aria-label="แผนที่เลือกพิกัด"
         className="anim-fade-in h-56 overflow-hidden rounded-md border border-control lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:h-auto lg:min-h-[22rem]"
       >
-        <GateLocationMap center={center} marker={pos} onPick={set} />
+        <Map center={center} marker={pos} onPick={set} />
       </div>
 
       <div className="grid gap-2 lg:col-start-2">

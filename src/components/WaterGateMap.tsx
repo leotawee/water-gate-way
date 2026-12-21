@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Gate } from "@/lib/gates";
+import { buildPopup, createPin } from "@/components/gatePin";
 import "@/lib/map";
 
 
@@ -18,59 +18,24 @@ const THAILAND_BOUNDS: [number, number, number, number] = [97.3, 5.5, 105.8, 20.
 const STYLE_URL = "/map/style.json";
 const CENTER: [number, number] = [100.99, 15.1];
 
-/** Builds one popup with the old Leaflet content: name, location, dashboard button.
- *  WHY DOM API + textContent everywhere: gate names are admin-entered DB data — innerHTML would
- *  be a stored-XSS sink. */
-function buildPopup(gate: Gate & { location?: string }, onOpen: () => void): HTMLElement {
-  const root = document.createElement("div");
-  root.className = "wg-popup";
-
-  const name = document.createElement("div");
-  name.className = "text-sm font-bold text-fg";
-  name.textContent = gate.name;
-  root.append(name);
-
-  if (gate.location) {
-    const location = document.createElement("div");
-    location.className = "mt-0.5 text-xs text-muted";
-    location.textContent = gate.location;
-    root.append(location);
-  }
-
-  const open = document.createElement("button");
-  open.type = "button";
-  open.textContent = "เปิดแดชบอร์ด";
-  open.addEventListener("click", onOpen);
-  root.append(open);
-
-  return root;
-}
-
-/** Same pin grammar as the old Leaflet build: device state in tone, a real touch target. */
-function createPin(gate: Gate & { location?: string }): HTMLElement {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = "wg-pin";
-  el.setAttribute(
-    "aria-label",
-    `${gate.name} เปิดแดชบอร์ด${gate.hasDevice ? "" : " (ยังไม่ติดตั้งอุปกรณ์)"}`,
-  );
-  const body = document.createElement("span");
-  body.className = `wg-pin-body ${gate.hasDevice ? "wg-pin-on" : "wg-pin-off"}`;
-  const label = document.createElement("span");
-  label.className = "wg-pin-name";
-  label.textContent = gate.name;
-  el.append(body, label);
-  return el;
-}
-
-export default function WaterGateMap({ gates }: { gates: (Gate & { location?: string })[] }) {
-  const router = useRouter();
+export default function WaterGateMap({
+  gates,
+  onOpen,
+}: {
+  gates: (Gate & { location?: string })[];
+  onOpen: (gateId: string) => void;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const pinsRef = useRef<maplibregl.Marker[]>([]);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const fittedRef = useRef(false);
+  // WHY a ref: the loader passes a fresh onOpen every render; in the effect deps it would rebuild
+  // every pin (and close the open popup) on each parent render.
+  const onOpenRef = useRef(onOpen);
+  useEffect(() => {
+    onOpenRef.current = onOpen;
+  }, [onOpen]);
   const [failed, setFailed] = useState(false);
 
   // WHY key-based memo: the map landing re-renders with search params; pins rebuild only when the
@@ -156,9 +121,11 @@ export default function WaterGateMap({ gates }: { gates: (Gate & { location?: st
         ]);
         marker.getElement().addEventListener("click", () => {
           popupRef.current?.remove();
-          popupRef.current = new maplibregl.Popup({ offset: 24, closeButton: true })
+          // WHY closeOnClick: false: a real click on a pin bubbles to the canvas container, where
+          // MapLibre fires "preclick" and closes the popup it just opened.
+          popupRef.current = new maplibregl.Popup({ offset: 24, closeButton: true, closeOnClick: false })
             .setLngLat([g.lng, g.lat])
-            .setDOMContent(buildPopup(g, () => router.push(`/dashboard?gate=${encodeURIComponent(g.id)}`)))
+            .setDOMContent(buildPopup(g, () => onOpenRef.current(g.id)))
             .addTo(map);
         });
         return marker.addTo(map);
@@ -166,7 +133,7 @@ export default function WaterGateMap({ gates }: { gates: (Gate & { location?: st
     };
     if (map.isStyleLoaded()) attach();
     else map.once("load", attach);
-  }, [rosterKey, gates, router]);
+  }, [rosterKey, gates]);
 
   if (failed)
     return (
