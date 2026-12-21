@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -71,6 +71,7 @@ export default function WaterGateMap({ gates }: { gates: (Gate & { location?: st
   const pinsRef = useRef<maplibregl.Marker[]>([]);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const fittedRef = useRef(false);
+  const [failed, setFailed] = useState(false);
 
   // WHY key-based memo: the map landing re-renders with search params; pins rebuild only when the
   // gate roster or a pin's coordinates actually change.
@@ -81,17 +82,27 @@ export default function WaterGateMap({ gates }: { gates: (Gate & { location?: st
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: STYLE_URL,
-      center: CENTER,
-      zoom: 5.8,
-      maxBounds: THAILAND_BOUNDS,
-      minZoom: 5,
-      maxZoom: 17,
-      attributionControl: { compact: true },
-      fadeDuration: 0,
-    });
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: STYLE_URL,
+        center: CENTER,
+        zoom: 5.8,
+        maxBounds: THAILAND_BOUNDS,
+        minZoom: 5,
+        maxZoom: 17,
+        attributionControl: { compact: true },
+        fadeDuration: 0,
+      });
+    } catch (e) {
+      // WHY: MapLibre throws GPUInitializationError when the browser has no WebGL2 — the gate list
+      // beside the map must keep working instead of the whole page hitting the error boundary.
+      console.error("[map] WebGL unavailable:", e);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the outcome is only known here, after the constructor ran.
+      setFailed(true);
+      return;
+    }
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("error", (e) => console.error("[map] style/tile error:", e?.error?.message ?? "unknown"));
@@ -157,5 +168,14 @@ export default function WaterGateMap({ gates }: { gates: (Gate & { location?: st
     else map.once("load", attach);
   }, [rosterKey, gates, router]);
 
+  if (failed)
+    return (
+      <div
+        role="status"
+        className="flex h-full w-full items-center justify-center bg-bg px-6 text-center text-sm text-muted"
+      >
+        เบราว์เซอร์นี้ไม่รองรับแผนที่ เลือกประตูน้ำจากรายการได้ตามปกติ
+      </div>
+    );
   return <div ref={containerRef} className="wg-map h-full w-full" />;
 }
