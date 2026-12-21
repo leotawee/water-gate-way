@@ -28,6 +28,14 @@
 
 - The MapLibre popup's close button renders as a full-width accent bar in the harness: `.wg-map …-popup-content button` (pre-existing rule, same specificity before and after) also matches `.maplibregl-popup-close-button`. Not verified on production — ask Leo what he sees.
 
+## [00:30] After review (appended; the commit above was already pushed)
+
+- **Action:** moved `@types/leaflet` from `dependencies` to `devDependencies` (package.json + the lockfile's root entry); `keyboard: false` on both `L.marker` calls; reworded the loader comment.
+- **Why:** `npm install` files a types package under dependencies, but it belongs with the other dev types. Leaflet's marker wrapper is focusable by default, so every pin was a second, unnamed tab stop next to the real `<button>` inside. The comment claimed "only one [map] is downloaded", which is false on a no-WebGL machine: hydration first renders the server's MapLibre slot, which starts that chunk.
+- **Result:** `npm ci --dry-run` reports the lockfile in sync; `tsc` 0, `eslint` 0. The earlier browser runs did not include `keyboard: false` — it is typechecked only, not tested in a browser.
+- **Dead end:** resyncing with `npm install --package-lock-only` (npm 11.20 locally) added ~65 lines of unrelated `@tailwindcss/oxide-wasm32-wasi` bundle entries to the lockfile. Restored the lockfile from HEAD and moved the one root entry by hand instead.
+- **Lesson:** 📌 GENERAL: when a tool regenerates a lockfile with a different npm than the one that wrote it, read the diff before committing; a two-line change should stay a two-line diff.
+
 ## Summary
 
 - Changed: the 12 paths above, on branch `fix/map-leaflet-fallback` in `/tmp/wgw-leaflet`.
