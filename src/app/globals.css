@@ -286,7 +286,7 @@
 /* The popup floats: the one place a resting shadow is earned (per the elevation rules).
    WHY scoped under .wg-map: MapLibre wraps my .wg-popup content in .maplibregl-popup-content
    (the parent), so the styling targets the wrapper inside the map container. */
-.wg-map .maplibregl-popup-content {
+.wg-map :is(.maplibregl-popup-content, .leaflet-popup-content) {
   background: var(--color-surface);
   color: var(--color-fg);
   border: 1px solid var(--color-border);
@@ -296,7 +296,7 @@
   font-family: var(--font-sans);
   min-width: 160px;
 }
-.wg-map .maplibregl-popup-content button {
+.wg-map :is(.maplibregl-popup-content, .leaflet-popup-content) button {
   margin-top: 8px;
   width: 100%;
   cursor: pointer;
@@ -309,13 +309,62 @@
   padding: 8px 12px;
   transition: background var(--dur-fast) var(--ease-out);
 }
-.wg-map .maplibregl-popup-content button:hover {
+.wg-map :is(.maplibregl-popup-content, .leaflet-popup-content) button:hover {
   background: color-mix(in srgb, var(--color-accent) 85%, black);
 }
-.wg-map .maplibregl-popup-close-button {
+.wg-map :is(.maplibregl-popup-close-button, .leaflet-popup-close-button) {
   color: var(--color-muted);
   font-size: 16px;
   padding: 2px 6px;
+}
+/* Leaflet fallback (browsers without WebGL2): the same popup and control skins on Leaflet's wrappers. */
+.wg-map .leaflet-popup-content-wrapper {
+  background: var(--color-surface);
+  color: var(--color-fg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(20 32 41 / 0.08);
+}
+.wg-map .leaflet-popup-content {
+  margin: 12px;
+  min-width: 160px;
+  font-family: var(--font-sans);
+  line-height: inherit;
+}
+.wg-map .leaflet-popup-tip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.wg-map .leaflet-container {
+  font-family: var(--font-sans);
+}
+.wg-map .leaflet-control-zoom {
+  border: 1px solid var(--color-border) !important;
+  border-radius: 4px;
+}
+.wg-map .leaflet-control-zoom a {
+  background: var(--color-surface) !important;
+  color: var(--color-fg) !important;
+}
+.wg-map .leaflet-control-zoom a + a {
+  border-top: 1px solid var(--color-rule) !important;
+}
+.wg-map .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent) !important;
+  color: var(--color-muted) !important;
+}
+.wg-map .leaflet-control-attribution a {
+  color: var(--color-accent) !important;
+}
+/* The picker's pin on the Leaflet fallback: the same navy dot MapLibre's marker draws. */
+.wg-picker-pin {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #3860b0;
+  border: 3px solid #142029;
+  box-shadow: 0 2px 8px rgb(20 32 41 / 0.25);
 }
 .maplibregl-ctrl-group {
   background: var(--color-surface) !important;

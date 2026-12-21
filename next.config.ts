@@ -5,11 +5,12 @@ const isProd = process.env.NODE_ENV === "production";
 // TECH DEBT: 'unsafe-inline' for scripts (Next inlines bootstrap/RSC payload scripts) until a nonce-based CSP is wired.
 // WHY 'unsafe-eval' in dev only: React refresh / HMR evals code; never allowed in production.
 // WHY tiles.openfreemap.org: MapLibre fetches vector tiles, glyphs and sprites from it (connect-src, img-src).
+// WHY tile.openstreetmap.org in img-src: the Leaflet fallback map (no WebGL2) loads raster tiles from it.
 // WHY blob: in worker-src/img-src: MapLibre can spawn blob workers and decode tiles/sprites to blob images.
 const tiles = "https://tiles.openfreemap.org";
 const csp = [
   "default-src 'self'",
-  `img-src 'self' data: blob: ${tiles}`,
+  `img-src 'self' data: blob: ${tiles} https://*.tile.openstreetmap.org`,
   `connect-src 'self' ${tiles}`,
   "worker-src 'self' blob:",
   "media-src 'self' blob:",

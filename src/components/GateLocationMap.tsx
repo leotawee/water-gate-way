@@ -10,7 +10,7 @@ const STYLE_URL = "/map/style.json";
 const PIN_COLOR = "#3860b0";
 
 export type PickerPos = { lat: number; lng: number } | null;
-type PickerCenter = { lat: number; lng: number };
+export type PickerCenter = { lat: number; lng: number };
 
 /** The map half of GateLocationPicker: one draggable pin, tap anywhere to move it.
  *  Same OpenMapTiles style and Thailand clamp as the public map. */
