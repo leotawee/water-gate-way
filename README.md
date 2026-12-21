@@ -45,10 +45,10 @@ Copy `.env.example` to `.env.local`. Values never go in `NEXT_PUBLIC_*`.
 
 ## First-time setup
 
-1. Apply `db/migrations/001_auth.sql` as a DB role with CREATE privilege (it needs the `citext` and `pgcrypto` extensions).
+1. Apply `db/migrations/*.sql` in numeric order as a DB role with CREATE privilege (`001_auth.sql` needs the `citext` and `pgcrypto` extensions).
 2. Create the app DB user and grant only: `SELECT, INSERT, UPDATE, DELETE` on `users`, `sessions`, `control_audit`, plus `USAGE` on `control_audit_id_seq`.
 3. Only if you run ai-receiver: generate its secret with `openssl rand -hex 32` and set `CONTROL_SHARED_SECRET` for it. Give the broker account `nextjs` write access to `stm32/cmd`, or operator commands fail with `device_unavailable`.
-4. Create the first admin: `node scripts/create-user.ts <email> <role>` (roles: `viewer`, `operator`, `admin`; Node >= 22.6). Public self-sign-up also exists at `/register` (viewer account, rate-limited 5/h/IP + 50/h global).
+4. Create the first admin: `node scripts/create-user.ts <email> <role>` (roles: `viewer`, `operator`, `admin`; Node >= 22.6). Self sign-up is closed (ADR-001); accounts come from an admin only.
 5. `npm install && npm run build && npm run start`.
 
 ## Deploy checklist
@@ -92,6 +92,7 @@ All documentation lives in `docs/`:
 - [docs/IDEA.md](docs/IDEA.md): the original product idea and constraints.
 - [docs/diagram/](docs/diagram): system flow diagrams (draw.io sources + PDF).
 - `docs/agent-log/`, `docs/audits/`, `docs/superpowers/plans/`: dated working logs, audits, and operational plans (the broker lockdown referenced in the deploy checklist lives there).
+- [CONTRIBUTING.md](CONTRIBUTING.md): how the two of us work — branches, the five CI checks every PR must pass, and what never goes in git.
 - [AGENTS.md](AGENTS.md): Instructions for AI coding agents. This Next.js version has breaking changes, so read the bundled docs in `node_modules/next/dist/docs/` first.
 - [CLAUDE.md](CLAUDE.md): Claude Code entry point that imports `AGENTS.md`.
 - [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md) at the repo root: the product brief and the design contract (light-only instrument-panel world, tokens, motion rules). They stay at the root because design tooling reads them from there.
