@@ -8,7 +8,8 @@ export function buildPopup(gate: Gate & { location?: string }, onOpen: () => voi
   root.className = "wg-popup";
 
   const name = document.createElement("div");
-  name.className = "text-sm font-bold text-fg";
+  // WHY wg-popup-name: globals.css reserves the top-right corner for MapLibre's × on this row only.
+  name.className = "wg-popup-name text-sm font-bold text-fg";
   name.textContent = gate.name;
   root.append(name);
 
