@@ -296,7 +296,10 @@
   font-family: var(--font-sans);
   min-width: 160px;
 }
-.wg-map :is(.maplibregl-popup-content, .leaflet-popup-content) button {
+/* WHY .wg-popup for the button, never the library wrapper: MapLibre 6 keeps its own close button inside
+   .maplibregl-popup-content, so a "wrapper button" rule turned that × into a full-width accent bar
+   across the gate name. The wrapper rule above only paints the card. */
+.wg-map .wg-popup button {
   margin-top: 8px;
   width: 100%;
   cursor: pointer;
@@ -309,13 +312,22 @@
   padding: 8px 12px;
   transition: background var(--dur-fast) var(--ease-out);
 }
-.wg-map :is(.maplibregl-popup-content, .leaflet-popup-content) button:hover {
+.wg-map .wg-popup button:hover {
   background: color-mix(in srgb, var(--color-accent) 85%, black);
 }
 .wg-map :is(.maplibregl-popup-close-button, .leaflet-popup-close-button) {
   color: var(--color-muted);
   font-size: 16px;
-  padding: 2px 6px;
+  /* WHY 32px: the library default is ~22x24, under what a thumb hits reliably at a gate, with the pin
+     chips and map drag right next to it. */
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+/* WHY 22px: both libraries put the × in the card's top-right corner. It is 32px wide and the card pads
+   12px, so a long gate name would run 20px under it without this reservation. */
+.wg-map .wg-popup-name {
+  padding-right: 22px;
 }
 /* Leaflet fallback (browsers without WebGL2): the same popup and control skins on Leaflet's wrappers. */
 .wg-map .leaflet-popup-content-wrapper {
