@@ -38,7 +38,7 @@ vi.mock("next/headers", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { updateProfile, uploadAvatar } from "./actions";
-import { isWebpBytes } from "@/lib/profile/webp";
+import { avatarType } from "@/lib/profile/avatarType";
 
 const formData = (kv: Record<string, string | File>): FormData => {
   const f = new FormData();
@@ -47,14 +47,18 @@ const formData = (kv: Record<string, string | File>): FormData => {
 };
 
 const WEBP = new Uint8Array(Buffer.from("RIFF0000WEBPtestdata"));
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 
-describe("isWebpBytes", () => {
-  it("accepts the RIFF/WEBP magic", () => {
-    expect(isWebpBytes(WEBP)).toBe(true);
+describe("avatarType", () => {
+  it("recognises the WebP (RIFF/WEBP) and JPEG (FF D8 FF) magic", () => {
+    expect(avatarType(WEBP)).toBe("image/webp");
+    expect(avatarType(JPEG)).toBe("image/jpeg");
+    expect(avatarType(new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x43]))).toBe("image/jpeg"); // DQT first, no JFIF
   });
   it("rejects other magic bytes", () => {
-    expect(isWebpBytes(new Uint8Array(Buffer.from("RIFF0000PNGGdata")))).toBe(false);
-    expect(isWebpBytes(new Uint8Array(Buffer.from("short")))).toBe(false);
+    expect(avatarType(new Uint8Array(Buffer.from("RIFF0000WAVEdata")))).toBeNull(); // RIFF, but not WebP
+    expect(avatarType(new Uint8Array(Buffer.from("\x89PNG\r\n\x1a\n")))).toBeNull();
+    expect(avatarType(new Uint8Array([0xff, 0xd8]))).toBeNull();
   });
 });
 
@@ -108,10 +112,10 @@ describe("uploadAvatar", () => {
     h.query.mockClear();
   });
 
-  it("rejects uploads that are not WebP", async () => {
-    const png = new File([new Uint8Array(Buffer.from("\x89PNG\r\n\x1a\n"))], "a.png", { type: "image/png" });
+  it("rejects uploads that are neither WebP nor JPEG, whatever mime type they declare", async () => {
+    const png = new File([new Uint8Array(Buffer.from("\x89PNG\r\n\x1a\n"))], "a.webp", { type: "image/webp" });
     const res = await uploadAvatar(undefined, formData({ file: png }));
-    expect(res?.error).toContain("WebP");
+    expect(res?.error).toContain("ตัวบีบอัด");
     expect(h.query).not.toHaveBeenCalled();
   });
 
@@ -129,5 +133,14 @@ describe("uploadAvatar", () => {
     const update = h.query.mock.calls.find((c) => String(c[0]).includes("avatar_webp"));
     expect(update).toBeTruthy();
     expect(h.query.mock.calls.some((c) => String(c[0]).includes("insert into action_audit"))).toBe(true);
+  });
+
+  // REGRESSION: Safari cannot encode WebP; its JPEG upload used to be rejected here.
+  it("stores the JPEG that Safari produces instead of WebP", async () => {
+    const f = new File([JPEG], "avatar.jpg", { type: "image/jpeg" });
+    const res = await uploadAvatar(undefined, formData({ file: f }));
+    expect(res?.ok).toBe(true);
+    const update = h.query.mock.calls.find((c) => String(c[0]).includes("avatar_webp"));
+    expect(update?.[1][0]).toEqual(JPEG);
   });
 });

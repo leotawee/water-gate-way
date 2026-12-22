@@ -1,10 +1,12 @@
 import { requireUser, authErrorResponse } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
+import { avatarType } from "@/lib/profile/avatarType";
 
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/users/me/avatar — the signed-in user's own avatar (WebP bytes).
+ * GET /api/users/me/avatar — the signed-in user's own avatar (WebP, or JPEG when the browser could not
+ * encode WebP).
  * The page passes ?v=<avatar_updated_at ms>, so a new upload changes the URL and no cache ever
  * shows the previous picture. Cache is private: the avatar belongs to one account.
  */
@@ -31,10 +33,12 @@ export async function GET(request: Request): Promise<Response> {
     return new Response(null, { status: 304, headers: { ETag: etag } });
   }
 
-  return new Response(new Uint8Array(row.avatar_webp), {
+  // Upload validated the magic bytes, so a stored avatar is always WebP or JPEG; the bytes decide the type.
+  const bytes = new Uint8Array(row.avatar_webp);
+  return new Response(bytes, {
     status: 200,
     headers: {
-      "Content-Type": "image/webp",
+      "Content-Type": avatarType(bytes)!,
       "Cache-Control": "private, max-age=86400",
       ETag: etag,
     },

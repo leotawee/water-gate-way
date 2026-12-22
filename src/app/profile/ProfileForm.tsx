@@ -1,11 +1,12 @@
 "use client";
 
-// The profile editor. The avatar file is compressed to a 256px WebP in the browser (canvas)
-// BEFORE upload, so the server only ever receives a small validated WebP and the previous
+// The profile editor. The avatar file is compressed to a 256px image in the browser (canvas)
+// BEFORE upload, so the server only ever receives a small validated WebP or JPEG and the previous
 // picture is replaced in one update.
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadAvatar, updateProfile, removeAvatar } from "./actions";
+import { encodeAvatar } from "@/lib/profile/encodeAvatar";
 import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,22 +20,6 @@ export type ProfileRow = {
   hasAvatar: boolean;
   avatarVersion: string | null; // pg bigint comes back as a string
 };
-
-/** Center-crop to a 256px square and encode WebP (quality 0.85) entirely in the browser. */
-async function compressToWebp(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const side = Math.min(bmp.width, bmp.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas");
-  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
-  bmp.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.85));
-  // WHY reject: older Safari silently falls back to PNG; the server only accepts WebP.
-  if (!blob || blob.type !== "image/webp") throw new Error("webp-unsupported");
-  return blob;
-}
 
 function AvatarBlock({ row }: { row: ProfileRow }) {
   const router = useRouter();
@@ -61,11 +46,11 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
       return;
     }
     try {
-      const blob = await compressToWebp(f);
-      setFile(new File([blob], "avatar.webp", { type: "image/webp" }));
+      const { blob, filename } = await encodeAvatar(f);
+      setFile(new File([blob], filename, { type: blob.type }));
       setPreview(URL.createObjectURL(blob));
     } catch {
-      setCompressError("เบราว์เซอร์นี้บีบอัด WebP ไม่ได้ ลองใช้ Chrome/Edge");
+      setCompressError("อ่านหรือบีบอัดรูปไม่สำเร็จ ลองเลือกรูปอื่น");
     }
   };
 
@@ -75,7 +60,7 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
         // eslint-disable-next-line @next/next/no-img-element -- the preview is a client-side object URL
         <img src={preview} alt="ตัวอย่างรูปใหม่" className="size-20 shrink-0 rounded-2xl object-cover" />
       ) : version ? (
-        // WHY img, not next/image: the avatar is already a client-compressed 256px WebP from an
+        // WHY img, not next/image: the avatar is already a client-compressed 256px image from an
         // authenticated endpoint — the optimizer adds a processing hop for zero gain.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/api/users/me/avatar${version}`} alt="" className="size-20 shrink-0 rounded-2xl object-cover" />
@@ -93,7 +78,7 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
           className="flex flex-wrap items-center gap-2"
           action={(fd) => {
             // WHY: the browser would submit the raw original from the file input; this action
-            // replaces it with the compressed 256px WebP from state (the input has no name, so
+            // replaces it with the compressed 256px image from state (the input has no name, so
             // the raw file is excluded from the payload).
             if (file) {
               fd.set("file", file);
@@ -129,7 +114,7 @@ function AvatarBlock({ row }: { row: ProfileRow }) {
             {compressError}
           </p>
         ) : (
-          <p className="mt-1 text-muted">JPG/PNG ใดก็ได้ ระบบจะครอบเป็นจัตุรัส 256px และบีบอัดเป็น WebP ก่อนบันทึก</p>
+          <p className="mt-1 text-muted">JPG/PNG ใดก็ได้ ระบบจะครอบเป็นจัตุรัส 256px และบีบอัดก่อนบันทึก</p>
         )}
         {removeState?.error && (
           <p role="alert" className="mt-1 flex items-center gap-1.5 font-bold text-danger">

@@ -6,14 +6,13 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth/dal";
 import type { ProfileRow } from "./ProfileForm";
 import { clientIp } from "@/lib/http/clientIp";
-import { isWebpBytes } from "@/lib/profile/webp";
+import { avatarType } from "@/lib/profile/avatarType";
 
 export type ProfileState = { ok?: boolean; error?: string } | undefined;
 
 const clean = (v: FormDataEntryValue | null, max: number): string =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
 
-/** WebP magic bytes: "RIFF" .... "WEBP". The upload path never trusts the declared mime type. */
 async function audit(userId: string, action: string, detail = ""): Promise<void> {
   await db.query("insert into action_audit (user_id, action, detail, ip) values ($1, $2, $3, $4)", [
     userId,
@@ -59,7 +58,7 @@ export async function updateProfile(_prev: ProfileState, form: FormData): Promis
   return { ok: true };
 }
 
-// WHY 300 KB: the client compresses to a 256px WebP (~10-40 KB); anything bigger is not from our
+// WHY 300 KB: the client compresses to a 256px WebP or JPEG (~10-40 KB); anything bigger is not from our
 // compressor. WHY magic bytes: the declared mime type comes from the client and is not trusted.
 
 /** The profile row for the signed-in user, shaped for ProfileForm. Null when signed out or failed. */
@@ -96,9 +95,11 @@ export async function uploadAvatar(_prev: ProfileState, form: FormData): Promise
   if (file.size > MAX_AVATAR_BYTES) return { error: "รูปใหญ่เกิน (สูงสุด 300 KB หลังบีบอัด)" };
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!isWebpBytes(bytes)) return { error: "ต้องเป็นไฟล์ WebP จากตัวบีบอัดของหน้าโปรไฟล์" };
+  if (!avatarType(bytes)) return { error: "ต้องเป็นรูปจากตัวบีบอัดของหน้าโปรไฟล์" };
 
   try {
+    // WHY the column keeps its name: Safari's JPEG lives in avatar_webp too; a rename would be a
+    // production migration for no behaviour change.
     await db.query("update users set avatar_webp = $1, avatar_updated_at = now() where id = $2", [bytes, user.id]);
     await audit(user.id, "avatar.update", `${bytes.length}B`);
   } catch (e) {
