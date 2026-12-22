@@ -78,3 +78,10 @@ export function preferredTransport(store: Store | null, nowMs: number): Transpor
     return "webrtc";
   }
 }
+
+/** True when this browser's WebRTC stack can receive H.264 — the only video codec go2rtc sends here.
+ * An unknown capability list counts as supported: a wrong "no" would skip a path that works. */
+export function canReceiveH264(): boolean {
+  const codecs = globalThis.RTCRtpReceiver?.getCapabilities?.("video")?.codecs;
+  return !codecs || codecs.some((c) => c.mimeType.toLowerCase() === "video/h264");
+}

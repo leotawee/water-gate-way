@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONNECT_WINDOW_MS,
+  canReceiveH264,
   ICE_CAP_MS,
   ICE_SETTLE_MS,
   MSE_PREFERRED_TTL_MS,
@@ -9,6 +10,34 @@ import {
   rememberMse,
   waitForIceCandidates,
 } from "./cameraConnect";
+
+describe("canReceiveH264", () => {
+  const stub = (caps: { codecs: { mimeType: string }[] } | null | undefined) => {
+    const g = globalThis as unknown as { RTCRtpReceiver?: unknown };
+    if (caps === undefined) delete g.RTCRtpReceiver;
+    else g.RTCRtpReceiver = { getCapabilities: () => caps };
+  };
+
+  it("is true when the WebRTC stack lists H.264 in any letter case", () => {
+    stub({ codecs: [{ mimeType: "video/VP8" }, { mimeType: "video/H264" }] });
+    expect(canReceiveH264()).toBe(true);
+  });
+
+  // REGRESSION: a codec-less Chromium used to pay the whole connect window on WebRTC it can never play.
+  it("is false when only other codecs are listed", () => {
+    stub({ codecs: [{ mimeType: "video/VP8" }, { mimeType: "video/VP9" }] });
+    expect(canReceiveH264()).toBe(false);
+    stub({ codecs: [] });
+    expect(canReceiveH264()).toBe(false);
+  });
+
+  it("treats an unknown capability list as supported", () => {
+    stub(null);
+    expect(canReceiveH264()).toBe(true);
+    stub(undefined);
+    expect(canReceiveH264()).toBe(true);
+  });
+});
 
 class FakePc extends EventTarget {
   iceGatheringState: RTCIceGatheringState = "new";

@@ -4,9 +4,11 @@
 // /api/camera/stream is the fallback when UDP is blocked. See the stream effect below.
 import { useEffect, useRef, useState } from "react";
 import { VideocameraOffIcon } from "@solar-icons/react/linear/videocamera-off";
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle";
 import { useRedirectToLogin } from "@/hooks/useRedirectToLogin";
 import {
   CONNECT_WINDOW_MS,
+  canReceiveH264,
   forgetMse,
   preferredTransport,
   rememberMse,
@@ -20,7 +22,7 @@ interface Go2RTCPlayerProps {
   label?: string;
 }
 
-type Status = "connecting" | "connected" | "offline";
+type Status = "connecting" | "connected" | "offline" | "unsupported";
 
 // WHY: a frozen picture must not stay labelled LIVE; playback progress is the only reliable signal.
 const STALL_MS = 8_000;
@@ -50,6 +52,8 @@ function mediaSourceCtor(): MSCtor | null {
  * bounded connect window drop the tile to the MSE fMP4 fallback over the HTTP proxy; when the window
  * closes without a frame, the tile goes offline (a quiet error card) and only the manual ลองใหม่ button
  * starts a new window — it alternates transports, so a blocked-UDP phone reaches MSE in one click.
+ * A browser that cannot decode H.264 on either transport (a Chromium build without proprietary codecs)
+ * gets the "unsupported" card instead: the camera is fine, and a retry cannot change the answer.
  * WHY: a dead feed must never spin like it is loading.
  */
 export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
@@ -71,6 +75,9 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
   const lastFailed = useRef<Transport | null>(null);
   // The live attempt's teardown, so the connect-window timeout can stop an in-flight connection.
   const stop = useRef<() => void>(() => {});
+
+  // Transports this browser cannot play H.264 on. Both at once is a browser limit, not an outage.
+  const unplayable = useRef<Record<Transport, boolean>>({ webrtc: false, mse: false });
 
   const reconnect = () => {
     setStatus("connecting");
@@ -102,7 +109,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
     // MSE failed too (relay caps, Pi down): do not keep new page loads pinned to it.
     forgetMse(browserStore());
     stop.current(); // release the half-open element/source; the effect stays down until the manual retry
-    setStatus("offline");
+    setStatus(unplayable.current.webrtc && unplayable.current.mse ? "unsupported" : "offline");
   };
   // WHY: effects below capture these by closure; a ref keeps them current without re-running the stream effect.
   const redirectToLogin = useRedirectToLogin();
@@ -134,7 +141,9 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
 
     // ---- WebRTC (primary): SDP relay, then P2P media straight from the Pi. ----
     if (transport === "webrtc") {
-      if (typeof RTCPeerConnection === "undefined") {
+      // An offer is built from these capabilities, so skipping costs nothing: no window, no orphan on the Pi.
+      if (!canReceiveH264()) unplayable.current.webrtc = true;
+      if (typeof RTCPeerConnection === "undefined" || unplayable.current.webrtc) {
         actions.current.fail();
         return;
       }
@@ -224,7 +233,12 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         return;
       }
       const type = res.headers.get("content-type") ?? "";
-      if (!res.ok || !res.body || !MS.isTypeSupported(type)) throw new Error(`stream ${res.status} ${type}`);
+      if (!res.ok || !res.body) throw new Error(`stream ${res.status} ${type}`);
+      if (!MS.isTypeSupported(type)) {
+        // go2rtc serves H.264 only: an MSE that cannot take it will never play this stream.
+        unplayable.current.mse = true;
+        throw new Error(`codec ${type}`);
+      }
 
       const ms = new MS();
       objectUrl = URL.createObjectURL(ms);
@@ -310,6 +324,8 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
   // WHY: labels come from the grid position (กล้อง 1, กล้อง 2, …); the fallback never shows a raw stream id.
   const displayLabel = label ?? "กล้อง";
 
+  const down = status === "offline" || status === "unsupported";
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-black">
       {!hidden && (
@@ -342,11 +358,17 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
         <span
           aria-hidden="true"
           className={`size-2.5 rounded-full transition-colors duration-(--dur-base) ${
-            status === "connected" ? "bg-on" : status === "offline" ? "bg-danger" : "bg-warn"
+            status === "connected" ? "bg-on" : down ? "bg-danger" : "bg-warn"
           }`}
         />
         <span className="text-xs font-bold text-white">
-          {status === "connected" ? "สด" : status === "offline" ? "ออฟไลน์" : "กำลังเชื่อมต่อ"}
+          {status === "connected"
+            ? "สด"
+            : status === "connecting"
+              ? "กำลังเชื่อมต่อ"
+              : status === "unsupported"
+                ? "ไม่รองรับ"
+                : "ออฟไลน์"}
         </span>
       </div>
 
@@ -361,23 +383,35 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       <div
         aria-hidden={status === "connected" || undefined}
         className={`cam-overlay absolute inset-0 flex items-center justify-center ${
-          status === "offline" ? "bg-black/80" : "bg-black/60"
+          down ? "bg-black/80" : "bg-black/60"
         } ${status === "connected" ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         {status === "connecting" && (
           <div className="size-8 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
         )}
-        {status === "offline" && (
+        {down && (
           <div role="status" className="flex max-w-full flex-col items-center gap-3 px-4 text-center">
-            <VideocameraOffIcon aria-hidden="true" className="size-8 text-white/80" />
-            <p className="text-sm font-bold text-white">กล้องออฟไลน์</p>
-            <p className="text-xs text-white/70">ไม่สามารถเชื่อมต่อสตรีมได้</p>
-            <button
-              onClick={retry}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-white/40 bg-transparent px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-white/10"
-            >
-              ลองใหม่
-            </button>
+            {status === "unsupported" ? (
+              <DangerTriangleIcon aria-hidden="true" className="size-8 text-white/80" />
+            ) : (
+              <VideocameraOffIcon aria-hidden="true" className="size-8 text-white/80" />
+            )}
+            <p className="text-sm font-bold text-white">
+              {status === "unsupported" ? "เบราว์เซอร์นี้ไม่รองรับวิดีโอ" : "กล้องออฟไลน์"}
+            </p>
+            <p className="text-xs text-white/70">
+              {status === "unsupported"
+                ? "เปิดด้วย Chrome หรือ Edge เพื่อรับชมกล้องสด"
+                : "ไม่สามารถเชื่อมต่อสตรีมได้"}
+            </p>
+            {status === "offline" && (
+              <button
+                onClick={retry}
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-white/40 bg-transparent px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-white/10"
+              >
+                ลองใหม่
+              </button>
+            )}
           </div>
         )}
       </div>
