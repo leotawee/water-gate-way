@@ -14,7 +14,7 @@
 - Chromium and WebKit, real `WaterGateMap` and Leaflet fallback, real mouse click, after the 32px change: × 32x32 transparent, text end vs × left measured with a Range (not the row box), `textUnderClose: false` for "Gate 3 - Mae Kuang Mishima" (MapLibre wraps to 2 lines, Leaflet 1). Short name "Gate 1 - Nam Ping" (MapLibre) ran in Chromium only, not WebKit. Open button still accent in Chromium.
 - Firefox: short-name DOM fixture from before the 32px change only. Firefox with a long name and the 32px × is UNVERIFIED.
 - Leaflet popup rendered in Times in the harness (`--font-sans` empty there; the real app sets it via the `font-sans` class on `<html>`). Harness artifact is assumed, not verified in the app.
-- tsc clean, vitest 513/513.
+- After the 32px change: `tsc --noEmit`, `npm run lint` and `npm run build` exited 0; vitest 513/513.
 - Not tested on real Linux/Windows; engines on macOS only.
 
 ## Open
@@ -22,3 +22,12 @@
 
 ## Lesson
 - 📌 GENERAL: a wrapper-level `button { … }` rule also hits buttons a third-party library injects. Scope skins to the element you build.
+
+## Summary
+- Changed: `src/app/globals.css`, `src/components/gatePin.ts`, this log. Unchanged: map components, focus rules. Remaining: items marked UNVERIFIED or not done above, and the focus ring under Open.
+- Key decisions: scope the button skin to `.wg-popup` (the element we build) instead of overriding the library's ×; 32px hit area; no 44px coarse-pointer size without a way to verify it.
+- Top 3 lessons:
+  1. 📌 GENERAL: scope skins to elements you build.
+  2. Test popups with the longest name; a short one hid the Leaflet overlap.
+  3. Measure where text ends (a Range), not the row's box.
+- Mistakes & dead ends: assumed Leaflet needed no name reservation (wrong: its × overlaps the content too); `pkill -f "vite.*3978"` did not stop the harness server, so a later start found the port taken (stopped by the PID from `lsof` instead).
