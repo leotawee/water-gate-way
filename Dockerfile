@@ -1,13 +1,13 @@
 # Multi-stage build for the Next.js standalone server.
 # WHY pinned digest-less tag with exact patch version: matches the Node the droplet/tests run (CI NODE_VERSION).
 # next.config.ts sets output: "standalone", so .next/standalone carries node_modules traced for prod only.
-FROM node:20.20.2-bookworm-slim AS deps
+FROM node:24.24.0-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # WHY --ignore-scripts: no dependency needs an install script; a compromised postinstall never runs.
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
-FROM node:20.20.2-bookworm-slim AS build
+FROM node:24.24.0-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
@@ -15,7 +15,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:20.20.2-bookworm-slim AS runner
+FROM node:24.24.0-bookworm-slim AS runner
 # WHY: links the GHCR package to this repo so the Actions GITHUB_TOKEN can push and delete its versions.
 LABEL org.opencontainers.image.source="https://github.com/leotawee/water-gate-way"
 WORKDIR /app

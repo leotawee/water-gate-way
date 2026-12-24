@@ -477,6 +477,12 @@ async def update_count(payload: PersonCountPayload):
 
 @app.websocket("/ws/detections")
 async def websocket_detections(websocket: WebSocket):
+    # WHY before accept: the stream carries pump and sensor state; same token as the HTTP endpoints.
+    try:
+        verify_control_token(websocket.headers.get("x-control-token"))
+    except HTTPException:
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     state.ws_clients.add(websocket)
     print(f"[WS] Client connected. Total: {len(state.ws_clients)}")
