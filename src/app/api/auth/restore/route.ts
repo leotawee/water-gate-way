@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       return failure(next);
     }
 
-    const { token, expiresAt } = await createSession(result.userId);
+    const { token, expiresAt } = await createSession(result.userId, result.mfaOk);
     store.set(SESSION_COOKIE, token, sessionCookieOptions(expiresAt));
     store.set(REMEMBER_COOKIE, result.next.value, rememberCookieOptions(result.next.expiresAt));
     return see(safeNext(next));

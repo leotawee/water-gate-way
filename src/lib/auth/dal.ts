@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { notFound, redirect } from "next/navigation";
-import { getSessionUser, SESSION_COOKIE, type SessionUser } from "./session";
+import { getPendingMfaUser, getSessionUser, SESSION_COOKIE, type SessionUser } from "./session";
 import { REMEMBER_COOKIE } from "./remember";
 
 type Role = SessionUser["role"];
@@ -33,7 +33,12 @@ export const requireUser = cache(async (minRole: Role = "viewer"): Promise<Sessi
 // WHY: a remember cookie means /login is not the right target — the restore endpoint rotates the
 // token and mints a session; without the cookie it is /login as before.
 async function unauthRedirect(next: string): Promise<string> {
-  const base = (await cookies()).has(REMEMBER_COOKIE) ? "/api/auth/restore" : "/login";
+  const jar = await cookies();
+  const base = (await getPendingMfaUser(jar.get(SESSION_COOKIE)?.value))
+    ? "/mfa"
+    : jar.has(REMEMBER_COOKIE)
+      ? "/api/auth/restore"
+      : "/login";
   return `${base}?next=${encodeURIComponent(next)}`;
 }
 
