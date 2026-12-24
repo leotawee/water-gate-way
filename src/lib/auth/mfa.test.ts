@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ query: vi.fn(), sendMail: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: { query: h.query } }));
-vi.mock("@/lib/mail", () => ({ sendMail: h.sendMail }));
+vi.mock("@/lib/mail", () => ({ sendMail: h.sendMail, appPublicUrl: () => "https://app.test" }));
 
 import { consumeMfaCode, sendMfaCode } from "./mfa";
 
@@ -18,6 +18,9 @@ describe("emailed sign-in code", () => {
   it("mails six digits and stores only a keyed hash of them", async () => {
     expect(await sendMfaCode("tok", user)).toBe("sent");
     const code = /คือ (\d{6})/.exec(h.sendMail.mock.calls[0][0].text)![1];
+    expect(h.sendMail.mock.calls[0][0].html).toContain(`>${code}</td>`);
+    expect(h.sendMail.mock.calls[0][0].headers).toEqual({ "OTP-Token": `"${code}"; origin="https://app.test"` });
+    expect(h.sendMail.mock.calls[0][0].subject).not.toContain(code);
     expect(JSON.stringify(h.query.mock.calls)).not.toContain(code);
   });
 

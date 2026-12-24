@@ -3,7 +3,6 @@
 import { useActionState } from "react";
 import { verifyMfa } from "./actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const MESSAGES = {
@@ -14,15 +13,38 @@ const MESSAGES = {
 } as const;
 
 export default function MfaForm({ next, failed }: { next: string; failed: boolean }) {
+  // The form resets after each action, so a refused code is cleared for the next try.
   const [state, action, pending] = useActionState(verifyMfa, undefined);
   const message = state?.message ?? (failed ? "failed" : null);
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-4 text-center">
       <input type="hidden" name="next" value={next} />
-      <div className="space-y-1.5">
-        <Label htmlFor="code">รหัส 6 หลัก</Label>
-        <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={16} className="w-full" />
+      <div className="space-y-2">
+        <Label htmlFor="code" className="justify-center">
+          รหัส 6 หลัก
+        </Label>
+        <p id="code-hint" className="text-xs text-muted">
+          รหัสใช้ได้ 5 นาที
+        </p>
+        {/* WHY one input drawn as six boxes: paste and one-time-code autofill keep working.
+            No maxLength: it would cut a pasted "123 456" before the spaces are stripped. */}
+        <input
+          id="code"
+          name="code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]{6}"
+          required
+          autoFocus
+          aria-describedby="code-hint"
+          aria-invalid={state?.message === "invalid" || undefined}
+          onInput={(e) => {
+            e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(0, 6);
+          }}
+          className="otp-input"
+        />
       </div>
       {message && (
         <p
@@ -36,8 +58,8 @@ export default function MfaForm({ next, failed }: { next: string; failed: boolea
       <Button type="submit" className="w-full" disabled={pending} aria-busy={pending}>
         ยืนยัน
       </Button>
-      <Button type="submit" name="intent" value="resend" variant="outline" className="w-full" disabled={pending}>
-        ส่งรหัสอีกครั้ง
+      <Button type="submit" name="intent" value="resend" variant="ghost" className="w-full" formNoValidate disabled={pending}>
+        ไม่ได้รับอีเมล? ส่งรหัสอีกครั้ง
       </Button>
     </form>
   );

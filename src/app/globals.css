@@ -155,6 +155,49 @@
 
 /* One-shot appearances (keyframes only here; rapidly retriggered feedback uses transitions above).
    `both` fill so an element never flashes before its animation starts. */
+/* Sign-in code: one input, six painted boxes. --p is the width of one box and its gap. The extra half box of
+   width keeps the field from scrolling when the caret sits after the sixth digit. */
+.otp-input {
+  --p: 2.125rem;
+  display: block;
+  width: calc(var(--p) * 6.5);
+  height: 3.5rem;
+  margin-inline: auto;
+  translate: calc(var(--p) / 4);
+  padding: 0 0 0 calc((var(--p) - 1ch) / 2);
+  border: 0;
+  outline: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: calc(var(--p) - 1ch);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 264 56' preserveAspectRatio='none' fill='%23fff' stroke='%23c9cec6' stroke-width='1.5'%3E%3Crect x='3' y='1' width='38' height='54' rx='8'/%3E%3Crect x='47' y='1' width='38' height='54' rx='8'/%3E%3Crect x='91' y='1' width='38' height='54' rx='8'/%3E%3Crect x='135' y='1' width='38' height='54' rx='8'/%3E%3Crect x='179' y='1' width='38' height='54' rx='8'/%3E%3Crect x='223' y='1' width='38' height='54' rx='8'/%3E%3C/svg%3E") left / calc(var(--p) * 6) 100% no-repeat;
+}
+/* all six typed: no caret floating past the last box */
+.otp-input:valid {
+  caret-color: transparent;
+}
+.otp-input:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 264 56' preserveAspectRatio='none' fill='%23fff' stroke='%233860b0' stroke-width='1.5'%3E%3Crect x='3' y='1' width='38' height='54' rx='8'/%3E%3Crect x='47' y='1' width='38' height='54' rx='8'/%3E%3Crect x='91' y='1' width='38' height='54' rx='8'/%3E%3Crect x='135' y='1' width='38' height='54' rx='8'/%3E%3Crect x='179' y='1' width='38' height='54' rx='8'/%3E%3Crect x='223' y='1' width='38' height='54' rx='8'/%3E%3C/svg%3E");
+}
+.otp-input[aria-invalid="true"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 264 56' preserveAspectRatio='none' fill='%23fff' stroke='%23b4231b' stroke-width='1.5'%3E%3Crect x='3' y='1' width='38' height='54' rx='8'/%3E%3Crect x='47' y='1' width='38' height='54' rx='8'/%3E%3Crect x='91' y='1' width='38' height='54' rx='8'/%3E%3Crect x='135' y='1' width='38' height='54' rx='8'/%3E%3Crect x='179' y='1' width='38' height='54' rx='8'/%3E%3Crect x='223' y='1' width='38' height='54' rx='8'/%3E%3C/svg%3E");
+}
+@media (min-width: 360px) {
+  .otp-input {
+    --p: 2.5rem;
+  }
+}
+/* WHY: painted boxes vanish in forced-colors mode; fall back to a plain bordered field. */
+@media (forced-colors: active) {
+  .otp-input {
+    border: 1px solid;
+  }
+  .otp-input:focus {
+    outline: 2px solid;
+  }
+}
+
 @keyframes anim-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
