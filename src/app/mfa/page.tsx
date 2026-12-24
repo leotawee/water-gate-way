@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LetterIcon } from "@solar-icons/react/linear/letter";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Wordmark } from "@/components/AppHeader";
@@ -27,9 +28,13 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
             <Wordmark />
           </h1>
         </div>
-        <div className="mt-8 rounded-2xl border border-border bg-surface p-7 shadow-sm">
-          <h2 className="mb-2 text-base font-bold text-fg">ยืนยันตัวตนขั้นที่สอง</h2>
-          <p className="mb-4 break-all text-sm text-muted">กรอกรหัสที่ส่งไปยัง {user.email}</p>
+        <div className="anim-rise-in mt-8 rounded-2xl border border-border bg-surface p-7 text-center shadow-sm">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-tint-blue text-accent">
+            <LetterIcon className="size-7" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 text-lg font-bold text-fg">ตรวจอีเมลของคุณ</h2>
+          <p className="mt-1 text-sm text-muted">กรอกรหัสที่ส่งไปยัง</p>
+          <p className="mb-6 break-all text-sm font-bold text-fg">{user.email}</p>
           <MfaForm next={next} failed={sent === "failed" || sent === "rate_limited"} />
         </div>
         <div className="mt-6 flex justify-center">
