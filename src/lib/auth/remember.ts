@@ -31,13 +31,14 @@ const hashValidator = (validator: string) => createHash("sha256").update(validat
 export async function issueRememberToken(
   userId: string,
   userAgent: string | null,
+  mfaOk = false,
 ): Promise<{ value: string; expiresAt: Date }> {
   const selector = randomBytes(12).toString("base64url"); // 16 chars
   const validator = randomBytes(32).toString("base64url"); // 43 chars
   const expiresAt = new Date(Date.now() + REMEMBER_TTL_MS);
   await db.query(
-    "insert into remember_tokens (user_id, selector, validator_hash, user_agent, expires_at) values ($1, $2, $3, $4, $5)",
-    [userId, selector, hashValidator(validator), userAgent ? userAgent.slice(0, 200) : null, expiresAt],
+    "insert into remember_tokens (user_id, selector, validator_hash, user_agent, expires_at, mfa_ok) values ($1, $2, $3, $4, $5, $6)",
+    [userId, selector, hashValidator(validator), userAgent ? userAgent.slice(0, 200) : null, expiresAt, mfaOk],
   );
   await db.query("delete from remember_tokens where expires_at < now()");
   // WHY: cap devices per user; a leaked account cannot hide behind unlimited persistent tokens.
@@ -52,7 +53,7 @@ export async function issueRememberToken(
 }
 
 export type RedeemResult =
-  | { ok: true; userId: string; next: { value: string; expiresAt: Date } }
+  | { ok: true; userId: string; mfaOk: boolean; next: { value: string; expiresAt: Date } }
   | { ok: false; reason: "malformed" | "unknown" | "expired" | "mismatch" | "disabled" };
 
 /**
@@ -67,17 +68,18 @@ export async function redeemRememberToken(raw: string | undefined, userAgent: st
   const { rows } = await db.query(
     `delete from remember_tokens t using users u
       where t.selector = $1 and t.validator_hash = $2 and t.expires_at > now() and u.id = t.user_id
-      returning t.user_id, u.disabled`,
+      returning t.user_id, u.disabled, t.mfa_ok`,
     [parsed.selector, hashValidator(parsed.validator)],
   );
   if (rows.length > 0) {
-    const { user_id, disabled } = rows[0] as { user_id: string; disabled: boolean };
+    const { user_id, disabled, mfa_ok } = rows[0] as { user_id: string; disabled: boolean; mfa_ok: boolean };
     if (disabled) {
       await revokeAllRememberTokens(user_id);
       return { ok: false, reason: "disabled" };
     }
-    const next = await issueRememberToken(user_id, userAgent);
-    return { ok: true, userId: user_id, next };
+    // WHY carried over: a remembered device that passed MFA stays trusted for the life of its token.
+    const next = await issueRememberToken(user_id, userAgent, mfa_ok);
+    return { ok: true, userId: user_id, mfaOk: mfa_ok, next };
   }
 
   const { rows: found } = await db.query("select user_id, expires_at from remember_tokens where selector = $1", [
@@ -99,6 +101,16 @@ export async function revokeRememberToken(raw: string | undefined): Promise<void
   if (!parsed) return;
   // WHY: only a holder of the real validator may delete the row; hash equality is checked in SQL.
   await db.query("delete from remember_tokens where selector = $1 and validator_hash = $2", [
+    parsed.selector,
+    hashValidator(parsed.validator),
+  ]);
+}
+
+/** After the second factor: trust this device's token. Only a holder of the real validator can. */
+export async function markRememberTokenMfa(raw: string | undefined): Promise<void> {
+  const parsed = parseRememberCookie(raw);
+  if (!parsed) return;
+  await db.query("update remember_tokens set mfa_ok = true where selector = $1 and validator_hash = $2", [
     parsed.selector,
     hashValidator(parsed.validator),
   ]);

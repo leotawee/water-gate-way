@@ -42,5 +42,8 @@ export const restoreByIp = createRateLimiter({ limit: 30, windowMs: 15 * 60_000 
 export const googleByIp = createRateLimiter({ limit: 30, windowMs: 15 * 60_000 });
 // ADR-002: reset requests and consumes are unauthenticated; per-(ip,email) on the request side
 // avoids the plain-email lockout-DOS the login audit found.
+export const mfaByUser = createRateLimiter({ limit: 5, windowMs: 15 * 60_000 });
+export const mfaByUserDaily = createRateLimiter({ limit: 20, windowMs: 24 * 60 * 60_000 });
+export const mfaSendByUser = createRateLimiter({ limit: 5, windowMs: 15 * 60_000 });
 export const forgotByIp = createRateLimiter({ limit: 10, windowMs: 15 * 60_000 });
 export const forgotByEmailIp = createRateLimiter({ limit: 3, windowMs: 15 * 60_000 });
