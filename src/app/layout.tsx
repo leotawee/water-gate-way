@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Google_Sans } from "next/font/google";
 import { ViewTransition } from "react";
+import { connection } from "next/server";
 import "./globals.css";
 
 // WHY: Google Sans is the one family for the whole UI; its thai subset carries Thai copy and the
@@ -28,11 +29,13 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // WHY: the CSP nonce is per request; a page prerendered at build time would carry scripts the browser blocks.
+  await connection();
   return (
     <html lang="th" className={`${googleSans.variable} antialiased font-sans`}>
       <body className="min-h-dvh bg-bg font-sans text-fg">

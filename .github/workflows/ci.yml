@@ -1,6 +1,6 @@
 # CI: every push and pull request runs the same gate as a manual release.
 # WHY pinned SHAs: a moved tag on a third-party action would run unreviewed code with this repo's token.
-# WHY Node 20.20.2: the droplet runs it; test on what ships. Raise both together.
+# WHY Node 24.24.0: the droplet runs it; test on what ships. Raise both together.
 name: CI
 
 on:
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: "20.20.2"
+  NODE_VERSION: "24.24.0"
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:

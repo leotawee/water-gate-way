@@ -76,6 +76,7 @@ Rebuild-specific:
 npm test
 npm run typecheck
 npm run lint
+ai-receiver/.venv/bin/pip install --require-hashes -r ai-receiver/requirements.txt   # regenerate: see header of the file
 ai-receiver/.venv/bin/python -m pytest ai-receiver/test_auth.py
 ```
 

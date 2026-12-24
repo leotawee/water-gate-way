@@ -8,6 +8,7 @@ os.environ.setdefault("MQTT_HOST", "127.0.0.1")
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 import main
 
@@ -85,3 +86,16 @@ def test_short_or_missing_secret_refuses_start(monkeypatch, secret):
     # WHY: enter lifespan directly; TestClient wraps SystemExit in an exception group.
     with pytest.raises(SystemExit):
         asyncio.run(main.lifespan(main.app).__aenter__())
+
+
+@pytest.mark.parametrize("headers", [{}, {"X-Control-Token": "x" * 40}])
+def test_websocket_without_valid_token_closed(headers):
+    with pytest.raises(WebSocketDisconnect) as e:
+        with client.websocket_connect("/ws/detections", headers=headers):
+            pass
+    assert e.value.code == 1008
+
+
+def test_websocket_with_token_receives_state():
+    with client.websocket_connect("/ws/detections", headers=GOOD) as ws:
+        assert "stm32" in ws.receive_json()

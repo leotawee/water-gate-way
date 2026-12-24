@@ -9,7 +9,7 @@ Two people push to this repository. These rules keep `main` deployable.
 
 ## Setup
 
-- Node `20.20.2` is what CI and the droplet run (`NODE_VERSION` in [.github/workflows/ci.yml](.github/workflows/ci.yml)). `scripts/create-user.ts` needs Node 22.6+.
+- Node `24.24.0` is what CI and the droplet run (`NODE_VERSION` in [.github/workflows/ci.yml](.github/workflows/ci.yml)). `scripts/create-user.ts` needs Node 22.6+, which this covers.
 - npm only: `npm ci` installs exactly `package-lock.json`. Never add a second lockfile.
 - `cp .env.example .env.local`. Real values never go in git; `.env*`, `go2rtc.yaml` and `mqtt-bridge.service` are ignored for that reason.
 - Database: apply `db/migrations/*.sql` in numeric order to a local Postgres. [First-time setup](README.md#first-time-setup) covers roles and grants.

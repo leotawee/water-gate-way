@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { buildCsp } from "@/lib/http/csp";
 
 // WHY: same value as SESSION_COOKIE in lib/auth/session.ts; not imported because that module pulls in pg.
 const SESSION_COOKIE = "wg_session";
@@ -10,11 +11,24 @@ const PUBLIC_PATHS = ["/login", RESTORE_PATH, "/forgot-password", "/reset-passwo
 // ADR-001: Google sign-in routes are unauthenticated by design (rate-limited in the handlers).
 const GOOGLE_PATH = "/api/auth/google";
 
-// Optimistic check only: cookie presence. The real check is requireUser() in each route/page/action.
 export function proxy(req: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = buildCsp(nonce);
+  const res = gate(req, csp);
+  res.headers.set("Content-Security-Policy", csp);
+  return res;
+}
+
+// Optimistic check only: cookie presence. The real check is requireUser() in each route/page/action.
+function gate(req: NextRequest, csp: string): NextResponse {
   const { pathname, search } = req.nextUrl;
   if (PUBLIC_PATHS.includes(pathname) || pathname.startsWith(GOOGLE_PATH) || req.cookies.has(SESSION_COOKIE))
-    return NextResponse.next();
+  {
+    // WHY on the request too: Next reads the nonce from this header and stamps it on the scripts it renders.
+    const headers = new Headers(req.headers);
+    headers.set("Content-Security-Policy", csp);
+    return NextResponse.next({ request: { headers } });
+  }
 
   if (pathname === "/api" || pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
