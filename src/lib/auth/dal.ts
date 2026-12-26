@@ -1,10 +1,13 @@
 import "server-only";
+import type { Metadata } from "next";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { getPendingMfaUser, getSessionUser, SESSION_COOKIE, type SessionUser } from "./session";
 import { REMEMBER_COOKIE } from "./remember";
+
+export const NOT_FOUND_TITLE = "ไม่พบหน้านี้";
 
 type Role = SessionUser["role"];
 const RANK: Record<Role, number> = { viewer: 0, operator: 1, admin: 2 };
@@ -74,6 +77,15 @@ async function requireRolePage(minRole: Role, next: string): Promise<SessionUser
 
 export const requireAdminPage = (next: string) => requireRolePage("admin", next);
 export const requireOperatorPage = (next: string) => requireRolePage("operator", next);
+
+/**
+ * Tab title of a role-gated page: `export const generateMetadata = roleTitle("admin", "…")`.
+ * WHY: a static title would name the page on the 404 that requireRolePage() uses to hide it.
+ */
+export const roleTitle = (minRole: Role, title: string) => async (): Promise<Metadata> => {
+  const user = await getUser();
+  return { title: user && (RANK[user.role] ?? -1) >= RANK[minRole] ? title : NOT_FOUND_TITLE };
+};
 
 export function authErrorResponse(e: unknown): NextResponse | null {
   if (!(e instanceof AuthError)) return null;

@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { requireOperatorPage } from "@/lib/auth/dal";
+import { requireOperatorPage, roleTitle } from "@/lib/auth/dal";
 import { listContacts } from "@/lib/contacts";
 import AppHeader from "@/components/AppHeader";
 import { PhoneIcon } from "@solar-icons/react/linear/phone";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata: Metadata = { title: "ติดต่อเจ้าหน้าที่" };
+export const generateMetadata = roleTitle("operator", "ติดต่อเจ้าหน้าที่");
 
 const ROLE_THAI = { admin: "ผู้ดูแลระบบ", operator: "ผู้ควบคุม" } as const;
 

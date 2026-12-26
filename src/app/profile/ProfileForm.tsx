@@ -200,7 +200,7 @@ export default function ProfileForm({ row }: { row: ProfileRow }) {
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-bold text-fg">
             อีเมล (ใช้เข้าสู่ระบบ — แก้ไม่ได้)
-            <Input value={row.email} readOnly className="w-full opacity-60" />
+            <Input value={row.email} readOnly className="w-full bg-surface-2" />
           </label>
           <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
             <Button type="submit" disabled={pending} className="disabled:cursor-not-allowed disabled:opacity-60">

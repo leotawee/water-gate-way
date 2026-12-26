@@ -4,10 +4,12 @@ import { AltArrowRightIcon } from "@solar-icons/react/linear/alt-arrow-right";
 import { Grid2x2Icon } from "@solar-icons/react/linear/grid-2x2";
 import { MapIcon } from "@solar-icons/react/linear/map";
 import { UserCircleIcon } from "@solar-icons/react/linear/user-circle";
-import { requireAdminPage } from "@/lib/auth/dal";
+import { requireAdminPage, roleTitle } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { listGates } from "@/lib/gatesDb";
 import AdminShell from "./_components/AdminShell";
+
+export const generateMetadata = roleTitle("admin", "ผู้ดูแลระบบ");
 
 const ROLE_THAI: Record<string, string> = { admin: "ผู้ดูแลระบบ", operator: "ผู้ควบคุม", viewer: "ผู้ชม" };
 

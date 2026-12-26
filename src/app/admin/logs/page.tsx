@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireAdminPage } from "@/lib/auth/dal";
+import { requireAdminPage, roleTitle } from "@/lib/auth/dal";
 import { DocumentTextIcon } from "@solar-icons/react/linear/document-text";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -18,7 +17,7 @@ import FilterForm, { FIELD_LABEL, FilterSelect } from "../_components/FilterForm
 import { firstParam } from "../_components/shared";
 import { dayParam, describeLog, type LogEntry } from "./logText";
 
-export const metadata: Metadata = { title: "บันทึกเหตุการณ์" };
+export const generateMetadata = roleTitle("admin", "บันทึกเหตุการณ์");
 
 const THAI_TIME = new Intl.DateTimeFormat("th-TH", {
   timeZone: "Asia/Bangkok",
