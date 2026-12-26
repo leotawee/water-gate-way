@@ -53,10 +53,10 @@ export default async function AdminGatesPage({ searchParams }: Props) {
       <div className="rounded-lg border border-border bg-surface">
         <div className="border-b border-rule px-5 py-4">
           <FilterForm ariaLabel="กรองประตูน้ำ" className="flex flex-wrap items-end gap-x-4 gap-y-3">
-            <div className="grid min-w-56 flex-1 gap-1.5 sm:max-w-64">
+            <label className="grid min-w-56 flex-1 gap-1.5 sm:max-w-64">
               <span className={FIELD_LABEL}>ค้นหา</span>
               <Input name="q" type="search" defaultValue={q} placeholder="ชื่อ รหัส หรือที่ตั้ง…" className="w-full" />
-            </div>
+            </label>
             <div className="grid gap-1.5">
               <span className={FIELD_LABEL}>สถานะ</span>
               <FilterSelect
@@ -105,7 +105,7 @@ export default async function AdminGatesPage({ searchParams }: Props) {
                   noise, and an inactive no-device row stacked two outline pills (one orphaned on
                   phones, where the old device badge was hidden). Device presence and hidden state
                   are the two exceptions worth a mark. */}
-              {g.hasDevice && <Badge className="bg-on-soft text-on">มีอุปกรณ์</Badge>}
+              {g.hasDevice && <Badge className="bg-surface-2 text-fg">มีอุปกรณ์</Badge>}
               {!g.active && <Badge variant="outline" className="border-dashed text-muted">ซ่อนอยู่</Badge>}
               <GateConfigDialog gate={g} />
             </li>

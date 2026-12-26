@@ -33,7 +33,8 @@ export type SwitchStatus =
   | { phase: "sending"; cmd: Command }
   | { phase: "waiting"; cmd: Command }
   | { phase: "timeout"; cmd: Command }
-  | { phase: "confirmed"; cmd: Command };
+  | { phase: "confirmed"; cmd: Command }
+  | { phase: "failed"; cmd: Command; reason: string };
 
 /** Thai command label: the trailing digit is the target state (…1 on, …0 off). */
 export function commandLabel(cmd: Command): "สั่งเปิด" | "สั่งปิด" {
@@ -61,15 +62,17 @@ export function StatusLine({ status, label, onRetry }: { status: SwitchStatus | 
     case "waiting":
       return <span className="anim-rise-in text-fg">ส่งแล้ว: {label} รออุปกรณ์ยืนยัน</span>;
     case "timeout":
+    case "failed":
       return (
         <span className="anim-rise-in inline-flex flex-wrap items-center gap-x-2 text-danger">
           <DangerCircleIcon className="size-4 shrink-0" aria-hidden="true" />
-          อุปกรณ์ยังไม่ยืนยัน {label}
+          {status.phase === "failed" ? `${label} ไม่สำเร็จ: ${status.reason}` : `อุปกรณ์ยังไม่ยืนยัน ${label}`}
           <button
             type="button"
             aria-label={`ส่ง ${label} อีกครั้ง`}
             onClick={onRetry}
-            className="cursor-pointer font-bold underline underline-offset-2 hover:no-underline"
+            // WHY the pseudo-element: a finger-sized target without changing the reserved line height.
+            className="relative cursor-pointer font-bold underline underline-offset-2 after:absolute after:-inset-x-3 after:-top-1.5 after:-bottom-3 hover:no-underline"
           >
             ส่งอีกครั้ง
           </button>

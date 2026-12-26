@@ -171,7 +171,7 @@ function LiveDashboard({ gate, role }: Props) {
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-start-2 lg:row-start-2">
               <div className={TILE + " flex flex-col"}>
-                <FloatSwitchCard live={live} />
+                <FloatSwitchCard />
               </div>
               <div className={TILE + " flex flex-col"}>
                 <WireBreakCard wireBreak={status?.wireBreak ?? null} live={live} />

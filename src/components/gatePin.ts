@@ -29,7 +29,7 @@ export function buildPopup(gate: Gate & { location?: string }, onOpen: () => voi
   return root;
 }
 
-/** Same pin grammar as the old Leaflet build: device state in tone, a real touch target. */
+/** Solid pin = device installed, hollow = not installed (never online/offline); a real touch target. */
 export function createPin(gate: Gate & { location?: string }): HTMLElement {
   const el = document.createElement("button");
   el.type = "button";

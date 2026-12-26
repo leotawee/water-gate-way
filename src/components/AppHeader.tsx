@@ -7,6 +7,7 @@ import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
 import type { SessionUser } from "@/lib/auth/session";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileModalButton from "@/components/ProfileModalButton";
+import { NAV_ITEM, NavLabel } from "@/components/navItem";
 
 interface AppHeaderProps {
   /** Which top-level section is open; that nav item is marked. Null on a gate's dashboard. */
@@ -44,28 +45,22 @@ export default function AppHeader({ active, role }: AppHeaderProps) {
         <span className="sr-only truncate text-base font-bold text-fg sm:not-sr-only">Water Gate Way</span>
       </Link>
 
-      <div className="flex shrink-0 items-center gap-1">
-        <nav aria-label="เมนูหลัก" className="flex items-center gap-1">
-          <NavItem href="/" icon={MapIcon} label="แผนที่" current={active === "map"}>
-            <span className="sr-only sm:not-sr-only">แผนที่</span>
-          </NavItem>
+      <div className="flex shrink-0 items-center sm:gap-1">
+        <nav aria-label="เมนูหลัก" className="flex items-center sm:gap-1">
+          <NavItem href="/" icon={MapIcon} label="แผนที่" current={active === "map"} />
           <ProfileModalButton current={active === "profile"} />
           {role !== "viewer" && (
-            <NavItem href="/contacts" icon={PhoneIcon} label="ติดต่อ" current={active === "contacts"}>
-              <span className="sr-only sm:not-sr-only">ติดต่อ</span>
-            </NavItem>
+            <NavItem href="/contacts" icon={PhoneIcon} label="ติดต่อ" current={active === "contacts"} />
           )}
           {role === "admin" && (
-            <NavItem href="/admin" icon={ShieldCheckIcon} label="ผู้ดูแลระบบ" current={active === "admin"}>
-              <span className="sr-only sm:not-sr-only">ผู้ดูแลระบบ</span>
-            </NavItem>
+            <NavItem href="/admin" icon={ShieldCheckIcon} label="ผู้ดูแลระบบ" short="ผู้ดูแล" current={active === "admin"} />
           )}
         </nav>
 
-        {/* WHY: the word stays visible at every width; a phone user must find sign-out without guessing.
+        {/* WHY: a word stays visible at every width; a phone user must find sign-out without guessing.
             Signing out ends the session for the whole device, so it asks once behind a modal (LogoutButton).
             Sign-out wears the danger voice: a destructive affordance should not look like navigation. */}
-        <LogoutButton className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-danger transition-colors duration-(--dur-fast) pointer-fine:hover:bg-danger-soft" labelClassName="sr-only sm:not-sr-only" />
+        <LogoutButton short="ออก" className={`${NAV_ITEM} font-semibold text-danger pointer-fine:hover:bg-danger-soft`} />
       </div>
     </header>
   );
@@ -73,18 +68,18 @@ export default function AppHeader({ active, role }: AppHeaderProps) {
 
 /** Current section: an accent-tinted pill — selection shares the interaction colour, so the eye
     finds "where am I" with the same colour it finds "what do I press". */
-function NavItem({ href, icon: Icon, current, label, children }: { href: string; icon: Icon; current: boolean; label: string; children: React.ReactNode }) {
+function NavItem({ href, icon: Icon, current, label, short }: { href: string; icon: Icon; current: boolean; label: string; short?: string }) {
   return (
     <Link
       href={href}
       aria-label={label}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm transition-colors duration-(--dur-fast) ${
+      className={`${NAV_ITEM} ${
         current ? "bg-tint-blue font-bold text-accent" : "text-muted pointer-fine:hover:bg-surface-2 pointer-fine:hover:text-fg"
       }`}
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      {children}
+      <NavLabel label={label} short={short} />
     </Link>
   );
 }

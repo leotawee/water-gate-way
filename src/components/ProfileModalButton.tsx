@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { UserIcon } from "@solar-icons/react/linear/user";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { NAV_ITEM } from "@/components/navItem";
 import ProfileForm from "@/app/profile/ProfileForm";
 import { fetchProfile } from "@/app/profile/actions";
 import type { ProfileRow } from "@/app/profile/ProfileForm";
@@ -33,12 +34,12 @@ export default function ProfileModalButton({ current }: { current: boolean }) {
       <DialogTrigger
         aria-label="โปรไฟล์"
         aria-current={current ? "page" : undefined}
-        className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm transition-colors duration-(--dur-fast) ${
+        className={`${NAV_ITEM} ${
           current ? "bg-tint-blue font-bold text-accent" : "text-muted pointer-fine:hover:bg-surface-2 pointer-fine:hover:text-fg"
         }`}
       >
         <UserIcon className="size-4 shrink-0" aria-hidden="true" />
-        <span className="sr-only sm:not-sr-only">โปรไฟล์</span>
+        โปรไฟล์
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>

@@ -21,7 +21,10 @@ export function keyOf(cmd: Command): Key {
   }
 }
 
-export type Note = { cmd: Command; phase: "waiting" | "timeout" | "confirmed"; at: number };
+export type Note =
+  | { cmd: Command; phase: "waiting" | "timeout" | "confirmed"; at: number }
+  /** The command was refused or never got through; `reason` is the Thai text for the row. */
+  | { cmd: Command; phase: "failed"; reason: string; at: number };
 export type Notes = Partial<Record<Key, Note>>;
 
 /** Does the device report what this note asked for? */
@@ -33,6 +36,7 @@ function reached(note: Note, devices: Devices | null, mode: GateMode | null): bo
 
 /** Marks waiting or timed-out notes whose target the device now reports as confirmed.
  *  WHY timeout too: a late device report must clear the red "did not answer" line.
+ *  A failed note is dropped instead: nothing was confirmed, but there is nothing left to retry either.
  *  Returns `notes` itself when nothing changed, so a render-time caller can skip setState. */
 export function settleNotes(notes: Notes, devices: Devices | null, mode: GateMode | null): Notes {
   let next = notes;
@@ -40,7 +44,8 @@ export function settleNotes(notes: Notes, devices: Devices | null, mode: GateMod
     const n = notes[k];
     if (!n || n.phase === "confirmed" || !reached(n, devices, mode)) continue;
     if (next === notes) next = { ...notes };
-    next[k] = { ...n, phase: "confirmed" };
+    if (n.phase === "failed") delete next[k];
+    else next[k] = { ...n, phase: "confirmed" };
   }
   return next;
 }
