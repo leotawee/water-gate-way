@@ -55,6 +55,9 @@ const SOURCES: Record<LogEntry["source"], { label: string; style: string }> = {
 };
 const KINDS = Object.values(SOURCES).map((s) => s.label);
 
+// A device command without a user is the night watch; anything else is a sign-in nobody matched.
+const unnamed = (r: LogRow) => (r.source === "control" ? "ระบบเฝ้าระวังอัตโนมัติ" : "ไม่ทราบผู้ใช้");
+
 const FIELD = "grid min-w-0 gap-1.5";
 
 type Props = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
@@ -194,9 +197,9 @@ export default async function AdminLogsPage({ searchParams }: Props) {
                     <p className="font-bold text-fg">{title}</p>
                     {note && <p className="text-muted">{note}</p>}
                     {/* Phones have no room for the user column; the name moves under the event. */}
-                    <p className="text-muted sm:hidden">โดย {r.email ?? "ไม่ทราบผู้ใช้"}</p>
+                    <p className="text-muted sm:hidden">โดย {r.email ?? unnamed(r)}</p>
                   </TableCell>
-                  <TableCell className="hidden px-3 py-3 align-top text-fg sm:table-cell sm:px-5">{r.email ?? "—"}</TableCell>
+                  <TableCell className="hidden px-3 py-3 align-top text-fg sm:table-cell sm:px-5">{r.email ?? unnamed(r)}</TableCell>
                   <TableCell className="hidden px-3 py-3 align-top md:table-cell md:px-5">
                     <Badge className={SOURCES[r.source].style}>{SOURCES[r.source].label}</Badge>
                   </TableCell>

@@ -1,15 +1,9 @@
 "use client";
 
-// DEMO (owner request 2026-11-10): the "AI Alarm" row replaces the read-only master-relay row.
-// Behaviour: when the camera detects a person during the night window (21:00-06:00 Asia/Bangkok),
-// the siren turns ON automatically (command A1 on the normal authenticated path); operator/admin
-// can silence it once (A0) for maintenance - the silence latches until the person leaves the
-// frame, then the system re-arms by itself.
-// KNOWN LIMITATION (must move before production): this automation runs in the browser, so it only
-// works while an operator/admin dashboard tab is open. The production home for the night-watch
-// logic is a small worker on the droplet (subscribe the person topic, publish A1/A0, keep the
-// override in the DB) or on the Pi itself.
-import { useEffect, useRef, useState } from "react";
+// The AI Alarm row (owner request 2026-11-10). The siren automation itself runs on the server
+// (src/lib/control/nightWatch.ts), with or without this page open; the row shows its state and
+// sends the operator's orders.
+import { useEffect, useState } from "react";
 import { BellRingIcon } from "@solar-icons/react/linear/bell-ring";
 import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { HandIcon } from "@solar-icons/react/linear/hand";
@@ -26,7 +20,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import type { Command } from "@/lib/control/commands";
+import { StatusLine, type SwitchStatus } from "@/components/DeviceSwitch";
+import type { PanelCommand } from "@/lib/control/commands";
+import { windowOpen, type WatchView } from "@/lib/control/nightWatch";
 import { aiAlarmView } from "./aiAlarmView";
 
 const BANGKOK_TIME = new Intl.DateTimeFormat("en-GB", {
@@ -36,12 +32,11 @@ const BANGKOK_TIME = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
-/** Night watch window in Bangkok local time: 21:00 up to (not including) 06:00. */
-function bangkokMinutes(now: number): number {
-  const [h, m] = BANGKOK_TIME.format(new Date(now)).split(":").map(Number);
-  return h * 60 + m;
-}
-const inNightWindow = (mins: number) => mins >= 21 * 60 || mins < 6 * 60;
+const ORDER: Partial<Record<PanelCommand, string>> = {
+  REARM: "กลับสู่อัตโนมัติ",
+  DEMO1: "เปิดโหมดทดลอง",
+  DEMO0: "ปิดโหมดทดลอง",
+};
 
 const ACTION =
   "inline-flex min-h-11 w-full min-w-20 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto";
@@ -54,28 +49,16 @@ type Props = {
   canControl: boolean;
   /** WHY: the demo toggle defeats the night window — never offer it to operators. */
   isAdmin?: boolean;
-  /** true = telemetry feed stale: suppress auto-fire AND auto-stop (siren stays on = safe direction). */
+  /** The server's automation; null = off or not reported yet, shown as unknown. */
+  watch: WatchView | null;
   stale: boolean;
-  /** A siren command is still being sent; the panel drops a second one, so the automation waits. */
-  busy: boolean;
-  /** Send A1 (auto) / A0 (silence) on the normal authenticated command path. */
-  onCommand: (cmd: Command) => void;
+  /** Last order to the automation (re-arm, demo). */
+  status: SwitchStatus | null;
+  onCommand: (cmd: PanelCommand) => void;
 };
 
-export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = false, stale, busy, onCommand }: Props) {
+export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = false, watch, stale, status, onCommand }: Props) {
   const [now, setNow] = useState<number | null>(null);
-  const [demoAllDay, setDemoAllDay] = useState(false);
-  // Detection episodes: one episode = one absent -> present transition of the person count.
-  const [prevPerson, setPrevPerson] = useState(personCount !== null && personCount > 0);
-  const [episode, setEpisode] = useState(0);
-  // The episode that was silenced (maintenance latch); null = fully automatic.
-  const [silencedEpisode, setSilencedEpisode] = useState<number | null>(null);
-  // The episode already auto-fired, in a ref: firing must not wait for a re-render.
-  const firedEpisode = useRef<number | null>(null);
-  // The episode already auto-stopped (A0 on confirmed zero), same reason.
-  const stoppedEpisode = useRef<number | null>(null);
-
-  const person = personCount !== null && personCount > 0;
 
   // Clock: Bangkok-local minute readout, ticking every second (repo idiom, cf. DashboardClient useNow).
   useEffect(() => {
@@ -85,56 +68,12 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
     return () => clearInterval(id);
   }, []);
 
-  // Adjust episode state when the person count changes (react.dev "adjusting state when props change"):
-  // absent -> present opens a new episode; present -> absent clears the maintenance latch (re-arm).
-  if (person !== prevPerson) {
-    setPrevPerson(person);
-    if (person) setEpisode((e) => e + 1);
-    else setSilencedEpisode(null);
-  }
+  const silenced = watch?.silenced ?? false;
+  const demo = watch !== null && now !== null && now < watch.demoUntil;
+  const windowOk = watch !== null && now !== null && windowOpen(now, watch.demoUntil);
+  const watching = personCount !== null && personCount > 0 && windowOk && !stale;
 
-  const silenced = silencedEpisode === episode;
-  const windowOk = demoAllDay || (now === null ? false : inNightWindow(bangkokMinutes(now)));
-  // WHY !stale on both legs (audit 2026-11-11): the automation must not actuate from a feed the
-  // page itself labels stale — fire AND stop are suppressed, the siren stays on (safe direction).
-  const watching = person && windowOk && !stale;
-  const triggered = watching && !silenced;
-
-  // The automatic siren: once per episode, unless already reported on. Unknown alarm state still
-  // fires (safe direction). A ref latch keeps the command to one shot per episode.
-  useEffect(() => {
-    if (!triggered || !canControl || alarm === true || busy) return;
-    if (firedEpisode.current === episode) return;
-    firedEpisode.current = episode;
-    stoppedEpisode.current = null;
-    onCommand("A1");
-  }, [triggered, canControl, alarm, busy, episode, onCommand]);
-
-  // The automatic stop (owner request 2026-11-10): when the count returns to a CONFIRMED zero and
-  // this episode auto-fired, stop the siren right away (A0) — the alarm only lasts while someone
-  // is on camera. WHY personCount === 0 strictly: a null count is a stale/dropped feed, and a
-  // dropped feed during a real intrusion must leave the siren on. WHY skip when silenced: the
-  // human already stopped it and the latch must survive until the next episode.
-  useEffect(() => {
-    if (stale || busy) return; // a stale zero is untrusted — keep the siren on
-    if (personCount !== 0) return;
-    if (firedEpisode.current !== episode) return;
-    if (silencedEpisode === episode) return;
-    if (stoppedEpisode.current === episode) return;
-    stoppedEpisode.current = episode;
-    onCommand("A0");
-  }, [personCount, episode, silencedEpisode, canControl, onCommand, stale, busy]);
-
-  const silence = () => {
-    setSilencedEpisode(episode);
-    onCommand("A0");
-  };
-  const rearm = () => {
-    firedEpisode.current = null;
-    setSilencedEpisode(null);
-  };
-
-  const view = aiAlarmView({ personCount, alarm, stale, windowOk, silenced });
+  const view = aiAlarmView({ personCount, alarm, stale: stale || watch === null, windowOk, silenced });
   const chipTone =
     view.tone === "danger" ? "bg-danger-soft text-danger" : view.tone === "warn" ? "bg-warn-soft text-warn" : "bg-off-soft text-off";
 
@@ -153,8 +92,8 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
           </div>
         </div>
 
-        {canControl && triggered && (
-          <button type="button" onClick={silence} className={ACTION}>
+        {canControl && watching && !silenced && (
+          <button type="button" onClick={() => onCommand("A0")} className={ACTION}>
             <HandIcon className="size-4" aria-hidden="true" />
             ปิดชั่วคราว
           </button>
@@ -176,7 +115,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={rearm}>
+                <AlertDialogAction variant="destructive" onClick={() => onCommand("REARM")}>
                   กลับสู่อัตโนมัติ
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -193,17 +132,23 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
           <label className="flex cursor-pointer items-center gap-1.5">
             <input
               type="checkbox"
-              checked={demoAllDay}
-              onChange={(e) => setDemoAllDay(e.target.checked)}
+              checked={demo}
+              disabled={watch === null}
+              onChange={(e) => onCommand(e.target.checked ? "DEMO1" : "DEMO0")}
               className="size-4 accent-fg"
             />
-            โหมดทดลอง (demo): ไม่จำกัดช่วงเวลา
+            โหมดทดลอง (demo): ไม่จำกัดช่วงเวลา นาน 1 ชั่วโมง
           </label>
           )}
           <span aria-hidden="true">·</span>
           <span>เวลาไทย {now === null ? "--:--" : BANGKOK_TIME.format(new Date(now))}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-bold text-warn">เฝ้าระวังทำงานเฉพาะเมื่อเปิดหน้านี้ค้างไว้</span>
+          <span>{watch ? "ระบบเฝ้าระวังเอง ไม่ต้องเปิดหน้านี้ค้างไว้" : "ระบบเฝ้าระวังอัตโนมัติยังไม่ทำงาน"}</span>
+        </p>
+      )}
+      {status && (
+        <p className="mt-1.5 pl-[3.25rem] text-sm" aria-live="polite">
+          <StatusLine status={status} label={ORDER[status.cmd] ?? status.cmd} onRetry={() => onCommand(status.cmd)} />
         </p>
       )}
     </div>

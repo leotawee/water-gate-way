@@ -6,12 +6,23 @@ export const DEVICE_COMMANDS = ["P1", "P0", "A1", "A0", "L1", "L0", "R1", "R0"] 
 // and sets the controller mode; the status payload reports the mode back as the same word.
 export const MODE_COMMANDS = ["AUTO", "MANUAL", "OFF"] as const;
 
+// Orders for the server's night watch (nightWatch.ts); they never reach the device.
+export const WATCH_COMMANDS = ["REARM", "DEMO1", "DEMO0"] as const;
+export type WatchCommand = (typeof WATCH_COMMANDS)[number];
+
 export const COMMANDS = [...DEVICE_COMMANDS, ...MODE_COMMANDS] as const;
 
 export type Command = (typeof COMMANDS)[number];
 export type ModeCommand = (typeof MODE_COMMANDS)[number];
 
-export function isModeCommand(c: Command): c is ModeCommand {
+/** Everything the control panel can send to POST /api/control. */
+export type PanelCommand = Command | WatchCommand;
+
+export function isWatchCommand(c: unknown): c is WatchCommand {
+  return (WATCH_COMMANDS as readonly unknown[]).includes(c);
+}
+
+export function isModeCommand(c: PanelCommand): c is ModeCommand {
   return (MODE_COMMANDS as readonly string[]).includes(c);
 }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "@/lib/auth/dal";
+import { subscribeWatch } from "@/lib/control/nightWatchRunner";
 import { subscribeStatus } from "@/lib/telemetry/broker";
 import { isGateId } from "@/lib/telemetry/topics";
 import { getGate } from "@/lib/gatesDb";
@@ -64,6 +65,7 @@ export async function GET(request: Request): Promise<Response> {
     start(controller) {
       let closed = false;
       let unsubscribe: (() => void) | null = null;
+      let unwatch: (() => void) | null = null;
       let ping: ReturnType<typeof setInterval> | null = null;
       let lifetime: ReturnType<typeof setTimeout> | null = null;
 
@@ -75,6 +77,7 @@ export async function GET(request: Request): Promise<Response> {
         if (left > 0) openStreams.set(userId, left);
         else openStreams.delete(userId);
         unsubscribe?.();
+        unwatch?.();
         if (ping) clearInterval(ping);
         if (lifetime) clearTimeout(lifetime);
         try {
@@ -93,6 +96,7 @@ export async function GET(request: Request): Promise<Response> {
       };
 
       unsubscribe = subscribeStatus(rawGate, (e) => send(`data: ${JSON.stringify(e)}\n\n`));
+      unwatch = subscribeWatch(rawGate, (watch) => send(`data: ${JSON.stringify({ type: "watch", watch })}\n\n`));
       ping = setInterval(() => send(": ping\n\n"), PING_MS);
       lifetime = setTimeout(() => cleanup(), MAX_LIFETIME_MS);
       if (request.signal.aborted) cleanup();
