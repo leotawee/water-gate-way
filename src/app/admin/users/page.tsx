@@ -87,10 +87,10 @@ export default async function AdminUsersPage({ searchParams }: Props) {
         </h2>
         <div className="border-b border-rule px-5 py-4">
           <FilterForm ariaLabel="กรองรายชื่อผู้ใช้" className="flex flex-wrap items-end gap-x-4 gap-y-3">
-            <div className={FIELD}>
+            <label className={FIELD}>
               <span className="text-sm font-bold text-fg">ค้นหาอีเมล</span>
               <Input name="q" type="search" defaultValue={q} placeholder="อีเมล…" className="w-full" />
-            </div>
+            </label>
             <div className={FIELD}>
               <span className="text-sm font-bold text-fg">บทบาท</span>
               <FilterSelect

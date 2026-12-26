@@ -44,6 +44,12 @@ describe("settleNotes", () => {
     expect(settleNotes(notes, null, "MANUAL")).toEqual({ mode: { cmd: "MANUAL", phase: "confirmed", at: 1 } });
   });
 
+  it("keeps a failed note until the device reports the target, then drops it without claiming a confirmation", () => {
+    const notes: Notes = { pump: { cmd: "P0", phase: "failed", reason: "อุปกรณ์ไม่พร้อมใช้งาน", at: 1 } };
+    expect(settleNotes(notes, dev({ pump: true }), null)).toBe(notes);
+    expect(settleNotes(notes, dev({ pump: false }), null)).toEqual({});
+  });
+
   it("does not treat an unknown device state as confirmation", () => {
     const notes: Notes = { pump: { cmd: "P0", phase: "waiting", at: 1 }, mode: { cmd: "OFF", phase: "timeout", at: 1 } };
     expect(settleNotes(notes, dev({ pump: null }), null)).toBe(notes);

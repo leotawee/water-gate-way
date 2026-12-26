@@ -1,45 +1,33 @@
 import { WaterIcon } from "@solar-icons/react/linear/water";
 import CardTitle from "@/components/CardTitle";
-import StatePill from "@/components/StatePill";
 
 // The STM32 reads the water level from RS485 RADAR first, falls back to ALS-MPM RADAR, then to the floats (owner, 2026-11-09).
-// shortcut: the 46-byte status frame carries no "active source" field, so the active one is fixed here from the owner's word and
-// shown only while telemetry is live; a firmware fallback is invisible. Upgrade: send the active source in the frame.
-const ACTIVE = "rs485";
+// WHY no "in use" pill: the 46-byte status frame carries no active-source field, so the page cannot know which one is
+// in use; naming one would hide a fallback. Send the active source in the frame before showing it here.
 const SOURCES = [
-  { key: "rs485", label: "RS485 RADAR" },
-  { key: "als", label: "ALS-MPM RADAR" },
-  { key: "float", label: "ลูกลอย" },
+  { label: "RS485 RADAR", role: "ตัวหลัก" },
+  { label: "ALS-MPM RADAR", role: "สำรองลำดับ 1" },
+  { label: "ลูกลอย", role: "สำรองลำดับ 2" },
 ] as const;
 
-const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5";
-
-/** Level sensors in fallback order with the one in use (on/off/unknown vocabulary). */
-export default function FloatSwitchCard({ live }: { live: boolean }) {
+/** Level sensors in the controller's fallback order. */
+export default function FloatSwitchCard() {
   return (
     <section aria-labelledby="float-heading" className="flex h-full min-w-0 flex-col">
       <CardTitle id="float-heading" icon={WaterIcon}>
-        เซ็นเซอร์วัดระดับน้ำ
+        ลำดับเซ็นเซอร์ระดับน้ำ
       </CardTitle>
       {/* WHY fills the grid row the electric card stretches: the dl centers instead of leaving
           a dead zone under the last row. */}
-      <dl className="mt-2 flex h-full flex-1 flex-col justify-center">
-        {SOURCES.map(({ key, label }) => (
-          <div key={key} className={ROW}>
+      <dl className="mt-2 flex flex-1 flex-col justify-center">
+        {SOURCES.map(({ label, role }) => (
+          <div key={label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5">
             <dt className="text-sm text-muted">{label}</dt>
-            <dd>
-              {/* WHY: stale telemetry must never look live, so it reads as unknown. */}
-              {!live ? (
-                <StatePill tone="unknown">ไม่ทราบสถานะ</StatePill>
-              ) : key === ACTIVE ? (
-                <StatePill tone="on">ใช้อยู่</StatePill>
-              ) : (
-                <StatePill tone="off">สำรอง</StatePill>
-              )}
-            </dd>
+            <dd className="text-sm font-bold text-fg">{role}</dd>
           </div>
         ))}
       </dl>
+      <p className="mt-1 text-sm text-muted">อุปกรณ์ไม่ได้รายงานว่ากำลังใช้ตัวไหน</p>
     </section>
   );
 }

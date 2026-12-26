@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { LogoutIcon } from "@solar-icons/react/linear/logout";
 import { signOut } from "@/app/login/actions";
+import { NavLabel } from "@/components/navItem";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,8 +20,8 @@ import {
 type Props = {
   /** Button look; each header styles its own (ghost on surface, white on the brand bar). */
   className?: string;
-  /** Classes for the label span; the dashboard header hides the word on phones. */
-  labelClassName?: string;
+  /** Shorter visible word for phones (app bar). */
+  short?: string;
 };
 
 /**
@@ -28,7 +29,7 @@ type Props = {
  * on the shared site tablet it is one tap away from locking the next operator out — so the
  * destructive action asks once (AlertDialog) and only then submits the server action.
  */
-export default function LogoutButton({ className, labelClassName }: Props) {
+export default function LogoutButton({ className, short }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const [ask, setAsk] = useState(false);
 
@@ -38,11 +39,12 @@ export default function LogoutButton({ className, labelClassName }: Props) {
       <form ref={formRef} action={signOut} className="contents">
         <button
           type="button"
+          aria-label="ออกจากระบบ"
           onClick={() => setAsk(true)}
           className={"cursor-pointer " + (className ?? "")}
         >
           <LogoutIcon className="size-4" aria-hidden="true" />
-          <span className={labelClassName}>ออกจากระบบ</span>
+          <NavLabel label="ออกจากระบบ" short={short} />
         </button>
       </form>
       <AlertDialog

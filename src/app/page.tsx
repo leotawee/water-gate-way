@@ -5,7 +5,7 @@ import { ChecklistIcon } from "@solar-icons/react/linear/checklist";
 import { MapIcon } from "@solar-icons/react/linear/map";
 import AppHeader from "@/components/AppHeader";
 import WaterGateMapLoader from "@/components/WaterGateMapLoader";
-import StatePill from "@/components/StatePill";
+import { Badge } from "@/components/ui/badge";
 import { requirePageUser } from "@/lib/auth/dal";
 import { listGates } from "@/lib/gatesDb";
 
@@ -59,10 +59,11 @@ export default async function HomePage() {
                     <span className="block truncate text-base font-bold text-fg">{g.name}</span>
                     <span className="mt-0.5 block truncate text-sm text-muted">{g.location || g.id}</span>
                   </span>
+                  {/* WHY no state colour: this says what is installed, not whether it is online. */}
                   {g.hasDevice ? (
-                    <StatePill tone="on">มีอุปกรณ์</StatePill>
+                    <Badge className="bg-surface-2 text-fg">มีอุปกรณ์</Badge>
                   ) : (
-                    <StatePill tone="off">ยังไม่ติดตั้ง</StatePill>
+                    <Badge variant="outline" className="text-muted">ยังไม่ติดตั้ง</Badge>
                   )}
                   <AltArrowRightIcon
                     className="size-4 shrink-0 text-muted transition-transform duration-150 group-hover:translate-x-0.5"

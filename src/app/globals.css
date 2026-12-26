@@ -305,8 +305,9 @@
 .wg-pin:hover .wg-pin-body {
   transform: scale(1.12);
 }
+/* WHY navy, not green: the pin says a device is installed; green would read as online. */
 .wg-pin-on {
-  background: var(--color-on);
+  background: var(--color-brand);
 }
 .wg-pin-off {
   background: var(--color-off-soft);

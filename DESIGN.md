@@ -90,7 +90,7 @@ A light-only palette in three families: neutral paper-and-ink chrome, brand navy
 - **brand** (#202068): the dashboard header and control-panel header bar. **sky** (#38a8e0): water illustration accents.
 
 ### State
-- **on** (#136b35 / on-soft #e3f3e8): device running (darkened from #157f3c for 4.5:1 on on-soft).
+- **on** (#136b35 / on-soft #e3f3e8): device running (darkened from #157f3c for 4.5:1 on on-soft). Never for "installed": map pins and gate lists say มีอุปกรณ์ in navy or neutral.
 - **off** (#3f4b57 / off-soft #e6e9ec): device stopped.
 - **warn** (#a35207 / warn-soft #fdf0dc): warnings, light.
 - **danger** (#b4231b / danger-soft #fbe7e5): alarm, errors, destructive.
@@ -122,7 +122,7 @@ Scale ratio ~1.2: 12 / 14 / 16 / 18 / 22 / 28.
 
 ## Layout
 
-- App bar 48px (`AppHeader`, one component everywhere): staff-gauge mark + "Water Gate Way" (mark only on a phone), nav as a neutral grey pill for the current section (แผนที่, ผู้ดูแลระบบ for admin), ออกจากระบบ. The product name is not an h1; each page has one h1.
+- App bar 48px (`AppHeader`, one component everywhere): staff-gauge mark + "Water Gate Way" (mark only on a phone), nav as a pill for the current section; on a phone every item is an icon over a short word (ผู้ดูแล, ออก), never an icon alone. The product name is not an h1; each page has one h1.
 - Primary button is brand blue (accent, the default shadcn Button variant), one primary action per screen or per form; row-level and secondary submits are outlined. Chrome carries no brand colour outside that primary.
 - Dashboard: title row (gate name h1, link state, clock), then the device's own `receivedAt` line, then the summary strip (phone and tablet only, hidden from lg), cameras (a horizontal swipe strip on phones, 3 across from 640px), the readings grid (AI person count, electric tile, float switches and wire-break loops; from lg the electric tile is the tall left cell and the AI count sits above the floats/wire pair on the right, and floats/wire sit side by side from md), and the water level panel (staff gauge plus 24-row history chart) with the control panel beside it in a 420px rail from lg. Phone is single column in DOM order: title → receivedAt → summary → cameras → controls → readings → water.
 - Water thresholds (warn 3 m, danger 5 m, scale 8 m) live in `src/app/dashboard/_components/levels.ts`; gauge and chart both read them.

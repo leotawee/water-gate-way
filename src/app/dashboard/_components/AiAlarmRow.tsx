@@ -11,8 +11,21 @@
 // override in the DB) or on the Pi itself.
 import { useEffect, useRef, useState } from "react";
 import { BellRingIcon } from "@solar-icons/react/linear/bell-ring";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { HandIcon } from "@solar-icons/react/linear/hand";
 import StatePill from "@/components/StatePill";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import type { Command } from "@/lib/control/commands";
 import { aiAlarmView } from "./aiAlarmView";
 
@@ -30,6 +43,9 @@ function bangkokMinutes(now: number): number {
 }
 const inNightWindow = (mins: number) => mins >= 21 * 60 || mins < 6 * 60;
 
+const ACTION =
+  "inline-flex min-h-11 w-full min-w-20 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto";
+
 type Props = {
   personCount: number | null;
   /** The siren's reported state (devices.alarm). null = unknown/stale. */
@@ -40,11 +56,13 @@ type Props = {
   isAdmin?: boolean;
   /** true = telemetry feed stale: suppress auto-fire AND auto-stop (siren stays on = safe direction). */
   stale: boolean;
+  /** A siren command is still being sent; the panel drops a second one, so the automation waits. */
+  busy: boolean;
   /** Send A1 (auto) / A0 (silence) on the normal authenticated command path. */
   onCommand: (cmd: Command) => void;
 };
 
-export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = false, stale, onCommand }: Props) {
+export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = false, stale, busy, onCommand }: Props) {
   const [now, setNow] = useState<number | null>(null);
   const [demoAllDay, setDemoAllDay] = useState(false);
   // Detection episodes: one episode = one absent -> present transition of the person count.
@@ -79,17 +97,18 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
   const windowOk = demoAllDay || (now === null ? false : inNightWindow(bangkokMinutes(now)));
   // WHY !stale on both legs (audit 2026-11-11): the automation must not actuate from a feed the
   // page itself labels stale — fire AND stop are suppressed, the siren stays on (safe direction).
-  const triggered = person && windowOk && !silenced && !stale;
+  const watching = person && windowOk && !stale;
+  const triggered = watching && !silenced;
 
   // The automatic siren: once per episode, unless already reported on. Unknown alarm state still
   // fires (safe direction). A ref latch keeps the command to one shot per episode.
   useEffect(() => {
-    if (!triggered || !canControl || alarm === true) return;
+    if (!triggered || !canControl || alarm === true || busy) return;
     if (firedEpisode.current === episode) return;
     firedEpisode.current = episode;
     stoppedEpisode.current = null;
     onCommand("A1");
-  }, [triggered, canControl, alarm, episode, onCommand]);
+  }, [triggered, canControl, alarm, busy, episode, onCommand]);
 
   // The automatic stop (owner request 2026-11-10): when the count returns to a CONFIRMED zero and
   // this episode auto-fired, stop the siren right away (A0) — the alarm only lasts while someone
@@ -97,14 +116,14 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
   // dropped feed during a real intrusion must leave the siren on. WHY skip when silenced: the
   // human already stopped it and the latch must survive until the next episode.
   useEffect(() => {
-    if (stale) return; // a stale zero is untrusted — keep the siren on
+    if (stale || busy) return; // a stale zero is untrusted — keep the siren on
     if (personCount !== 0) return;
     if (firedEpisode.current !== episode) return;
     if (silencedEpisode === episode) return;
     if (stoppedEpisode.current === episode) return;
     stoppedEpisode.current = episode;
     onCommand("A0");
-  }, [personCount, episode, silencedEpisode, canControl, onCommand, stale]);
+  }, [personCount, episode, silencedEpisode, canControl, onCommand, stale, busy]);
 
   const silence = () => {
     setSilencedEpisode(episode);
@@ -135,25 +154,34 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
         </div>
 
         {canControl && triggered && (
-          <div className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              onClick={silence}
-              className="inline-flex min-h-11 w-full min-w-20 items-center justify-center gap-1.5 rounded-xl border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto"
-            >
-              <HandIcon className="size-4" aria-hidden="true" />
-              ปิดชั่วคราว
-            </button>
-            {silenced && (
-              <button
-                type="button"
-                onClick={rearm}
-                className="inline-flex min-h-11 w-full min-w-20 items-center justify-center rounded-xl border border-control bg-surface px-4 text-sm font-bold text-fg transition-colors duration-(--dur-base) hover:bg-surface-2 active:translate-y-px sm:w-auto"
-              >
-                กลับสู่อัตโนมัติ
-              </button>
-            )}
-          </div>
+          <button type="button" onClick={silence} className={ACTION}>
+            <HandIcon className="size-4" aria-hidden="true" />
+            ปิดชั่วคราว
+          </button>
+        )}
+        {/* WHY it asks first: someone is still on camera, so re-arming sounds the siren at once.
+            WHY uncontrolled: the dialog unmounts with this branch when the person leaves. */}
+        {canControl && watching && silenced && (
+          <AlertDialog>
+            <AlertDialogTrigger className={ACTION}>กลับสู่อัตโนมัติ</AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogMedia className="bg-danger-soft text-danger">
+                  <DangerCircleIcon />
+                </AlertDialogMedia>
+                <AlertDialogTitle>กลับสู่อัตโนมัติ?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  กล้องยังเห็นคนอยู่ ไซเรนจะดังที่หน้างานทันทีเมื่อยืนยัน
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={rearm}>
+                  กลับสู่อัตโนมัติ
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
       </div>
 

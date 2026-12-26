@@ -38,7 +38,7 @@ function errorText(res: Response): string {
   }
   if (res.status === 502) return "อุปกรณ์ไม่พร้อมใช้งาน";
   if (res.status === 403) return "ไม่ได้รับอนุญาต";
-  return "ส่งคำสั่งไม่สำเร็จ";
+  return "เซิร์ฟเวอร์ขัดข้อง";
 }
 
 /** How long to wait for the device to report the target state before saying it did not answer. */
@@ -77,7 +77,6 @@ type Props = {
 export default function ControlPanel({ gateId, devices, personCount, mode, stale, readOnly = false, isAdmin = false }: Props) {
   const [sending, setSending] = useState<Partial<Record<Key, Command>>>({});
   const [notes, setNotes] = useState<Notes>({});
-  const [error, setError] = useState<string | null>(null);
   const [askOff, setAskOff] = useState(false);
   // A device command was tapped while the controller is in AUTO: ask before switching to MANUAL.
   const [askManual, setAskManual] = useState(false);
@@ -99,8 +98,9 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
     const key = keyOf(cmd);
     if (sending[key]) return;
     setSending((s) => ({ ...s, [key]: cmd }));
-    setError(null);
     setAskOff(false);
+    // WHY in the row, not a modal: the operator sees which device failed and can retry it there.
+    const fail = (reason: string) => setNotes((n) => ({ ...n, [key]: { cmd, phase: "failed", reason, at: nowMs() } }));
     const turn = chain.current.then(() => sleep(Math.max(0, lastSent.current + SEND_GAP_MS - nowMs())));
     chain.current = turn.then(() => {
       lastSent.current = nowMs();
@@ -119,10 +119,11 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
         redirectToLogin();
         return;
       }
-      if (!res.ok) setError(errorText(res));
+      if (!res.ok) fail(errorText(res));
       else setNotes((n) => ({ ...n, [key]: { cmd, phase: "waiting", at: nowMs() } }));
     } catch {
-      setError("ส่งคำสั่งไม่สำเร็จ");
+      // WHY "may": the connection can drop after the server already forwarded the command.
+      fail("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ คำสั่งอาจส่งไม่ถึง");
     } finally {
       setSending((s) => {
         const rest = { ...s };
@@ -146,7 +147,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (const k of Object.keys(notes) as Key[]) {
       const n = notes[k];
-      if (!n || n.phase === "timeout") continue;
+      if (!n || n.phase === "timeout" || n.phase === "failed") continue;
       // waiting: absolute deadline from the send time; confirmed: a short display window from now.
       const wait = n.phase === "waiting" ? Math.max(0, n.at + CONFIRM_MS - Date.now()) : CONFIRMED_MS;
       timers.push(
@@ -194,7 +195,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
     const s = sending[key];
     if (s) return { phase: "sending", cmd: s };
     const n = notes[key];
-    return n ? { phase: n.phase, cmd: n.cmd } : null;
+    return n ?? null;
   };
 
   const mv = modeView(mode, stale);
@@ -254,7 +255,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
               {modeStatus && (
                 <StatusLine
                   status={modeStatus}
-                  label={`โหมด${modeLabel(modeStatus.cmd)}`}
+                  label={`โหมด ${modeLabel(modeStatus.cmd)}`}
                   onRetry={() => void sendCommand(modeStatus.cmd)}
                 />
               )}
@@ -288,6 +289,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
           canControl={!readOnly}
           isAdmin={isAdmin}
           stale={stale}
+          busy={sending.alarm !== undefined}
           onCommand={(cmd) => void sendCommand(cmd)}
         />
       </div>
@@ -365,21 +367,6 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
             >
               ยืนยันปิดระบบ
             </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={error !== null} onOpenChange={(o) => { if (!o) setError(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-danger-soft text-danger">
-              <DangerCircleIcon />
-            </AlertDialogMedia>
-            <AlertDialogTitle>ส่งคำสั่งไม่สำเร็จ</AlertDialogTitle>
-            <AlertDialogDescription>{error}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction>ตกลง</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
