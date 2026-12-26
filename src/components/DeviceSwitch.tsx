@@ -4,7 +4,7 @@ import type { Icon } from "@solar-icons/react/lib/types";
 import { CheckIcon } from "@solar-icons/react/linear/check";
 import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
 import { LoaderIcon } from "@solar-icons/react/linear/loader";
-import type { Command } from "@/lib/control/commands";
+import type { Command, PanelCommand } from "@/lib/control/commands";
 import { deviceView } from "./deviceSwitchState";
 
 export type DeviceSwitchProps = {
@@ -19,7 +19,7 @@ export type DeviceSwitchProps = {
   offCmd: Command;
   /** This row's command status line, or null when idle (the line still reserves its height). */
   status: SwitchStatus | null;
-  onSend: (cmd: Command) => void;
+  onSend: (cmd: PanelCommand) => void;
   /** Colour of the "on" end: green by default, warn for the light, danger for the alarm. */
   tone?: "on" | "warn" | "danger";
   /** Read-only: render the same row and state readout without any command buttons or notes. */
@@ -30,14 +30,14 @@ export type DeviceSwitchProps = {
 
 /** Phase of the last command for one row, shown in the reserved status line. */
 export type SwitchStatus =
-  | { phase: "sending"; cmd: Command }
-  | { phase: "waiting"; cmd: Command }
-  | { phase: "timeout"; cmd: Command }
-  | { phase: "confirmed"; cmd: Command }
-  | { phase: "failed"; cmd: Command; reason: string };
+  | { phase: "sending"; cmd: PanelCommand }
+  | { phase: "waiting"; cmd: PanelCommand }
+  | { phase: "timeout"; cmd: PanelCommand }
+  | { phase: "confirmed"; cmd: PanelCommand }
+  | { phase: "failed"; cmd: PanelCommand; reason: string };
 
 /** Thai command label: the trailing digit is the target state (…1 on, …0 off). */
-export function commandLabel(cmd: Command): "สั่งเปิด" | "สั่งปิด" {
+export function commandLabel(cmd: PanelCommand): "สั่งเปิด" | "สั่งปิด" {
   return cmd.endsWith("1") ? "สั่งเปิด" : "สั่งปิด";
 }
 

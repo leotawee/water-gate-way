@@ -11,6 +11,12 @@ export type LogEntry = {
 };
 
 const DEVICES: Record<string, string> = { P: "ปั๊ม 1", R: "ปั๊ม 2", A: "สัญญาณเตือน", L: "ไฟส่องสว่าง" };
+// Orders to the server's night watch (WATCH_COMMANDS).
+const WATCH: Record<string, string> = {
+  REARM: "ให้ไซเรนกลับสู่อัตโนมัติ",
+  DEMO1: "เปิดโหมดทดลองไซเรน",
+  DEMO0: "ปิดโหมดทดลองไซเรน",
+};
 const MODES: Record<string, string> = { AUTO: "อัตโนมัติ", MANUAL: "ควบคุมเอง", OFF: "OFF" };
 // WHY "ส่งแล้ว", not "สำเร็จ": the row is written when the command leaves the server, before the device answers.
 const STATUS: Record<string, string> = {
@@ -47,6 +53,7 @@ const EXTRA: Record<string, string> = {
 
 function commandText(code: string): string {
   if (Object.hasOwn(MODES, code)) return `สลับเป็นโหมด ${MODES[code]}`;
+  if (Object.hasOwn(WATCH, code)) return WATCH[code];
   const [, device, target] = /^([PRAL])([01])$/.exec(code) ?? [];
   return device ? `สั่ง${target === "1" ? "เปิด" : "ปิด"}${DEVICES[device]}` : `คำสั่งที่ไม่รู้จัก "${code}"`;
 }

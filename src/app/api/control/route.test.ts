@@ -46,6 +46,9 @@ vi.mock("@/lib/gatesDb", () => ({
   ),
 }));
 
+const watch = vi.hoisted(() => ({ applyWatchCommand: vi.fn(() => true), noteHumanCommand: vi.fn() }));
+vi.mock("@/lib/control/nightWatchRunner", () => watch);
+
 import { POST } from "./route";
 import { forwardCommand } from "@/lib/control/forward";
 import { requireUser } from "@/lib/auth/dal";
@@ -266,5 +269,44 @@ describe("POST /api/control", () => {
       req({ command: "P1" }, { origin: "http://gate.example", "x-forwarded-proto": "https", host: "gate.example" }) as never,
     );
     expect(bad.status).toBe(403);
+  });
+});
+
+describe("POST /api/control and the night watch", () => {
+  const send = (command: string) => POST(req({ command }) as never);
+
+  it("tells the watch about a siren command only after it went out", async () => {
+    expect((await send("A0")).status).toBe(200);
+    expect(watch.noteHumanCommand).toHaveBeenCalledExactlyOnceWith("gate-1", "A0");
+    watch.noteHumanCommand.mockClear();
+    h.user!.id += "b";
+    vi.mocked(forwardCommand).mockResolvedValue("failed");
+    expect((await send("A0")).status).toBe(502);
+    expect(watch.noteHumanCommand).not.toHaveBeenCalled();
+  });
+
+  it("re-arms for an operator without touching the device, and audits it", async () => {
+    expect((await send("REARM")).status).toBe(200);
+    expect(watch.applyWatchCommand).toHaveBeenCalledExactlyOnceWith("gate-1", "REARM");
+    expect(forwardCommand).not.toHaveBeenCalled();
+    expect(audits()).toHaveLength(1);
+  });
+
+  it("lets only an admin start the demo", async () => {
+    expect((await send("DEMO1")).status).toBe(403);
+    expect(watch.applyWatchCommand).not.toHaveBeenCalled();
+    h.user!.role = "admin";
+    expect((await send("DEMO1")).status).toBe(200);
+  });
+
+  it("answers 502 when the automation is off", async () => {
+    watch.applyWatchCommand.mockReturnValueOnce(false);
+    expect((await send("REARM")).status).toBe(502);
+  });
+
+  it("denies a viewer", async () => {
+    h.user!.role = "viewer";
+    expect((await send("REARM")).status).toBe(403);
+    expect(watch.applyWatchCommand).not.toHaveBeenCalled();
   });
 });

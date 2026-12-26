@@ -61,7 +61,7 @@ describe("aiAlarmView", () => {
     expect(view({ personCount: 4, windowOk: false, alarm: true })).toEqual({
       tone: "warn",
       label: "พบคน นอกช่วงเฝ้าระวัง",
-      detail: "ระบบจะไม่เปิดไซเรนนอกช่วง 21:00–06:00",
+      detail: "ระบบจะไม่เปิดไซเรนนอกช่วง 00:00–06:00",
     });
   });
 
@@ -76,8 +76,8 @@ describe("aiAlarmView", () => {
   it("nobody seen outside the window falls back to the standing watch label", () => {
     expect(view({ personCount: 0, windowOk: false })).toEqual({
       tone: "off",
-      label: "พร้อมเฝ้าระวัง 21:00–06:00",
-      detail: "ระบบจะเปิดไซเรนเมื่อตรวจพบคนในช่วง 21:00–06:00",
+      label: "พร้อมเฝ้าระวัง 00:00–06:00",
+      detail: "ระบบจะเปิดไซเรนเมื่อตรวจพบคนในช่วง 00:00–06:00",
     });
   });
 });
