@@ -4,14 +4,6 @@ import { requireAdminPage } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import AdminShell from "../_components/AdminShell";
 import CreateUserDialog from "../_components/CreateUserDialog";
 import UserConfigDialog from "../_components/UserConfigDialog";
@@ -136,81 +128,60 @@ export default async function AdminUsersPage({ searchParams }: Props) {
           </FilterForm>
         </div>
 
-        <Table className="min-w-full text-sm">
-          <TableHeader className="text-left text-sm text-muted">
-            <TableRow className="border-rule hover:bg-transparent">
-              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">บัญชีและช่องทางติดต่อ</TableHead>
-              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">บทบาท</TableHead>
-              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">สถานะ</TableHead>
-              <TableHead className="hidden px-3 py-3 text-right font-normal text-muted sm:table-cell md:px-5">สร้างเมื่อ</TableHead>
-              <TableHead className="px-3 py-3 sm:px-5 font-normal text-muted">
-                <span className="sr-only">จัดการ</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {users.map((u) => {
-              // WHY: the UI hides self-lockout controls; the actions refuse them anyway.
-              const self = u.id === me.id;
-              return (
-                <TableRow key={u.id} className="border-rule align-top hover:bg-transparent">
-                  <TableCell className="px-3 py-3 sm:px-5 whitespace-nowrap">
-                    <span className="flex min-h-11 flex-col justify-center">
-                      <span className="font-bold text-fg">
-                        {u.display_name ?? u.email}
-                        {self && <span className="ml-2 font-normal text-muted">(คุณ)</span>}
-                      </span>
-                      {u.display_name && <span className="block break-all text-xs text-muted">{u.email}</span>}
-                      <span className="text-xs text-muted">
-                        {u.phone || u.line_id ? (
-                          <>
-                            {u.phone && (
-                              <a href={`tel:${u.phone.replace(/[^0-9+]/g, "")}`} className="underline underline-offset-2 tabular-nums">
-                                {u.phone}
-                              </a>
-                            )}
-                            {u.phone && u.line_id && " · "}
-                            {u.line_id && <>LINE {u.line_id}</>}
-                          </>
-                        ) : (
-                          "ยังไม่มีช่องทางติดต่อ"
+        {/* WHY: one markup for every width. On phones the role and status badges wrap onto their own line
+            under the account; from sm up they sit in the row. Nothing may force the row wider than the screen. */}
+        <ul className="divide-y divide-rule">
+          {users.map((u) => {
+            // WHY: the UI hides self-lockout controls; the actions refuse them anyway.
+            const self = u.id === me.id;
+            return (
+              <li key={u.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-3 py-3 sm:items-center sm:px-5">
+                <div className="min-w-0 flex-1 break-words">
+                  <p className="flex min-h-11 flex-wrap items-center">
+                    <span className={`min-w-0 font-bold text-fg ${u.display_name ? "break-words" : "break-all"}`}>
+                      {u.display_name ?? u.email}
+                    </span>
+                    {self && <span className="ml-2 whitespace-nowrap font-normal text-muted">(คุณ)</span>}
+                  </p>
+                  {u.display_name && <p className="break-all text-xs text-muted">{u.email}</p>}
+                  <p className="text-xs text-muted">
+                    {u.phone || u.line_id ? (
+                      <>
+                        {u.phone && (
+                          <a
+                            href={`tel:${u.phone.replace(/[^0-9+]/g, "")}`}
+                            className="inline-flex min-h-11 items-center underline underline-offset-2 tabular-nums"
+                          >
+                            {u.phone}
+                          </a>
                         )}
-                      </span>
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-3 sm:px-5">
-                    <span className="flex min-h-11 items-center">
-                      <Badge className={ROLE_BADGE[u.role] ?? "bg-surface-2 text-fg"}>
-                        {ROLE_THAI[u.role] ?? u.role}
-                      </Badge>
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-3 sm:px-5">
-                    <span className="flex min-h-11 items-center">
-                      {u.disabled ? (
-                        <Badge className="bg-danger-soft text-danger">ปิดใช้งาน</Badge>
-                      ) : (
-                        <Badge className="bg-on-soft text-on">ใช้งาน</Badge>
-                      )}
-                    </span>
-                  </TableCell>
-                  <TableCell className="hidden px-3 py-3 text-right text-muted tabular-nums sm:table-cell md:px-5">
-                    <span className="flex min-h-11 items-center justify-end">{u.created_at.toISOString().slice(0, 10)}</span>
-                  </TableCell>
-                  <TableCell className="px-3 py-3 sm:px-5">
-                    {/* All account configuration lives in one dialog; the row stays a single quiet icon. */}
-                    <span className="flex min-h-11 items-center">
-                      <UserConfigDialog
-                        user={{ id: u.id, email: u.email, role: u.role, disabled: u.disabled }}
-                        isSelf={self}
-                      />
-                    </span>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                        {u.phone && u.line_id && " · "}
+                        {u.line_id && <>LINE {u.line_id}</>}
+                      </>
+                    ) : (
+                      "ยังไม่มีช่องทางติดต่อ"
+                    )}
+                  </p>
+                </div>
+                <div className="order-last flex basis-full flex-wrap items-center gap-2 sm:order-none sm:basis-auto sm:shrink-0">
+                  <Badge className={ROLE_BADGE[u.role] ?? "bg-surface-2 text-fg"}>{ROLE_THAI[u.role] ?? u.role}</Badge>
+                  {u.disabled ? (
+                    <Badge className="bg-danger-soft text-danger">ปิดใช้งาน</Badge>
+                  ) : (
+                    <Badge className="bg-on-soft text-on">ใช้งาน</Badge>
+                  )}
+                </div>
+                <span className="hidden shrink-0 text-sm tabular-nums text-muted sm:block">
+                  สร้างเมื่อ {u.created_at.toISOString().slice(0, 10)}
+                </span>
+                {/* All account configuration lives in one dialog; the row stays a single quiet icon. */}
+                <span className="flex min-h-11 shrink-0 items-center">
+                  <UserConfigDialog user={{ id: u.id, email: u.email, role: u.role, disabled: u.disabled }} isSelf={self} />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
         {users.length === 0 && (
           <p className="px-5 py-6 text-center text-sm text-muted">
             {filtered ? (
