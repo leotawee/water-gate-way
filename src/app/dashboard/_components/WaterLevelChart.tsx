@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import CardTitle from "@/components/CardTitle";
 import { useRedirectToLogin } from "@/hooks/useRedirectToLogin";
 import { LEVEL_DANGER_M, LEVEL_MAX_M, LEVEL_WARN_M } from "./levels";
+import { ageLabel, formatFull, formatTick, isOldSample, spansOtherDay } from "./chartTime";
 
 // WHY: Recharts takes SVG attributes, which cannot read CSS variables; these mirror the @theme tokens in globals.css.
 const CHART = {
@@ -36,7 +37,7 @@ const CHART = {
 } as const;
 
 interface DataPoint {
-  time: string;
+  measuredAt: string;
   level: number;
 }
 
@@ -51,7 +52,7 @@ const POLL_MS = 5 * 60 * 1000;
 
 function mapApiToChart(rows: ApiWaterLevel[]): DataPoint[] {
   return rows.map((row) => ({
-    time: new Date(row.measured_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+    measuredAt: row.measured_at,
     level: Number(row.water_height),
   }));
 }
@@ -77,6 +78,8 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
   const [data, setData] = useState<DataPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // WHY: set with the rows, so the age label and the stale check share one clock reading.
+  const [nowMs, setNowMs] = useState(0);
   const redirectToLogin = useRedirectToLogin();
 
   const fetchWaterLevels = useCallback(async () => {
@@ -90,6 +93,7 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
       const rows: unknown = await res.json();
       if (!Array.isArray(rows)) throw new Error("Response is not an array");
       setData(mapApiToChart(rows as ApiWaterLevel[]));
+      setNowMs(Date.now());
       setError(null);
     } catch (err) {
       // WHY: clear stale points so the chart never shows data we failed to refresh
@@ -111,6 +115,8 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
   }, [fetchWaterLevels]);
 
   const last = data.length > 0 ? data[data.length - 1] : null;
+  const showDate = spansOtherDay(data.map((point) => point.measuredAt), nowMs);
+  const lastStale = last !== null && isOldSample(last.measuredAt, nowMs);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col">
@@ -133,6 +139,12 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
           </a>
         </Button>
       </div>
+
+      {last && (
+        <p className={`mb-2 text-sm ${lastStale ? "font-bold text-warn" : "text-muted"}`}>
+          {`${lastStale ? "ข้อมูลเก่า: " : ""}ค่าล่าสุดที่บันทึก ${formatFull(last.measuredAt)} · ${ageLabel(last.measuredAt, nowMs)}`}
+        </p>
+      )}
 
       {/* WHY: every state keeps the plot's height, so nothing below jumps when the data lands. */}
       {data.length === 0 ? (
@@ -157,11 +169,11 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
           // WHY anim-fade-in: softens the placeholder -> chart handoff (mounts once; the 5-min poll
           // updates in place and never replays it).
           role="img"
-          aria-label={`กราฟประวัติระดับน้ำ 24 ค่าล่าสุด พร้อมโซนระดับเตือนเกิน ${LEVEL_WARN_M} เมตร และโซนระดับอันตรายเกิน ${LEVEL_DANGER_M} เมตร`}
+          aria-label={`กราฟประวัติระดับน้ำ 24 ค่าล่าสุด พร้อมโซนระดับเตือนเกิน ${LEVEL_WARN_M} เมตร และโซนระดับอันตรายเกิน ${LEVEL_DANGER_M} เมตร${last ? ` ค่าล่าสุดที่บันทึก ${formatFull(last.measuredAt)}` : ""}`}
           className="anim-fade-in h-full min-h-60 w-full flex-1"
         >
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 18, right: 18, left: 0, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 18, right: 32, left: 0, bottom: 0 }}>
               <defs>
                 {/* The water body: the fill under the line is the level's mass, not decoration. */}
                 <linearGradient id="water-fill" x1="0" y1="0" x2="0" y2="1">
@@ -177,12 +189,13 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
 
               <CartesianGrid vertical={false} stroke={CHART.grid} />
               <XAxis
-                dataKey="time"
+                dataKey="measuredAt"
+                tickFormatter={(iso: string) => formatTick(iso, showDate)}
                 tick={{ fontSize: 12, fill: CHART.tick }}
                 tickLine={false}
                 axisLine={{ stroke: CHART.axis }}
                 interval="preserveStartEnd"
-                minTickGap={24}
+                minTickGap={showDate ? 64 : 24}
               />
               {/* Fixed width wide enough for "8 ม." ticks, so the unit never clips at 375px. */}
               <YAxis
@@ -199,6 +212,7 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
               <Tooltip
                 isAnimationActive={false}
                 formatter={formatTooltip}
+                labelFormatter={(label) => formatFull(String(label))}
                 cursor={{ stroke: CHART.tick, strokeOpacity: 0.4 }}
                 contentStyle={{
                   backgroundColor: "#ffffff",
@@ -236,7 +250,7 @@ export default function WaterLevelChart({ gateId }: { gateId: string }) {
                   level within one second") is answered without hunting the tooltip. */}
               {last && (
                 <ReferenceDot
-                  x={last.time}
+                  x={last.measuredAt}
                   y={last.level}
                   r={4.5}
                   fill={CHART.accent}

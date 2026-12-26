@@ -27,10 +27,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { modeView, pumpsLocked } from "./modeView";
+import { keyOf, settleNotes, type Key, type Notes } from "./controlNotes";
 
 type Devices = GateStatus["devices"];
-type DeviceKey = keyof Devices;
-type Key = DeviceKey | "mode";
 
 function errorText(res: Response): string {
   if (res.status === 429) {
@@ -42,21 +41,6 @@ function errorText(res: Response): string {
   return "ส่งคำสั่งไม่สำเร็จ";
 }
 
-/** Which row a command belongs to: the first letter names the device (P1 → pump … R1 → relay1); a mode word is "mode". */
-function keyOf(cmd: Command): Key {
-  if (isModeCommand(cmd)) return "mode";
-  switch (cmd[0]) {
-    case "P":
-      return "pump";
-    case "A":
-      return "alarm";
-    case "L":
-      return "light";
-    default:
-      return "relay1";
-  }
-}
-
 /** How long to wait for the device to report the target state before saying it did not answer. */
 const CONFIRM_MS = 15_000;
 /** How long the "device confirmed" line stays visible before the row returns to idle. */
@@ -66,9 +50,6 @@ const SEND_GAP_MS = 1_100;
 // WHY a named helper: the purity lint cannot tell an event-handler Date.now() from a render-time one.
 const nowMs = () => Date.now();
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-type Note = { cmd: Command; phase: "waiting" | "timeout" | "confirmed"; at: number };
-type Notes = Partial<Record<Key, Note>>;
 
 const MODES: { cmd: ModeCommand; mode: GateMode; label: string; icon: Icon }[] = [
   { cmd: "AUTO", mode: "AUTO", label: "อัตโนมัติ", icon: CpuIcon },
@@ -88,13 +69,6 @@ type Props = {
   /** WHY: the demo toggle defeats the night window — only admins may offer it. */
   isAdmin?: boolean;
 };
-
-/** Does the device report what this note asked for? */
-function reached(note: Note, devices: Devices | null, mode: GateMode | null): boolean {
-  if (isModeCommand(note.cmd)) return mode === note.cmd;
-  const key = keyOf(note.cmd) as DeviceKey;
-  return devices !== null && devices[key] === note.cmd.endsWith("1");
-}
 
 /** Operator/admin sends commands (server enforces it too: POST /api/control requires "operator").
  *  WHY: buttons stay enabled when stale; the server is authoritative and an operator may need to
@@ -158,20 +132,13 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
     }
   }
 
-  // The device confirmed: it now reports the target, so say so briefly.
+  // The device confirmed: it now reports the target (even after a timeout), so say so briefly.
   // WHY: a stale reading may still hold an old value equal to the target; that is not a confirmation.
-  // WHY: adjusted during render (React's "adjust state when props change" pattern); the phase guard makes it run once.
+  // WHY: adjusted during render (React's "adjust state when props change" pattern); settleNotes returns
+  // the same object when nothing changed, so this cannot loop.
   if (!stale) {
-    let changed = false;
-    const next: Notes = { ...notes };
-    for (const k of Object.keys(next) as Key[]) {
-      const n = next[k];
-      if (n && n.phase === "waiting" && reached(n, devices, mode)) {
-        next[k] = { ...n, phase: "confirmed" };
-        changed = true;
-      }
-    }
-    if (changed) setNotes(next);
+    const settled = settleNotes(notes, devices, mode);
+    if (settled !== notes) setNotes(settled);
   }
 
   // Deadlines are absolute (note.at + window), so re-scheduling after another row changes never extends them.

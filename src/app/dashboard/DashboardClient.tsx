@@ -7,7 +7,6 @@ import AppHeader from "@/components/AppHeader";
 import { useGateStatus } from "@/hooks/useGateStatus";
 import { isStale, STALE_MS } from "@/lib/telemetry/stale";
 
-const STALE_WARN_S = (STALE_MS / 1000) * (2 / 3); // WHY: amber at 2/3 of the stale window, so going stale is anticipated.
 import type { Gate } from "@/lib/gates";
 import type { SessionUser } from "@/lib/auth/session";
 import CameraGrid from "./_components/CameraGrid";
@@ -18,12 +17,13 @@ import WaterLevelChart from "./_components/WaterLevelChart";
 import DetectionCard from "./_components/DetectionCard";
 import ControlPanel from "./_components/ControlPanel";
 import LevelGauge, { formatReceived } from "./_components/LevelGauge";
+import SummaryStrip from "./_components/SummaryStrip";
 import CardTitle from "@/components/CardTitle";
 import { Button } from "@/components/ui/button";
 
-type Props = { gate: Gate; role: SessionUser["role"] };
+const STALE_WARN_S = (STALE_MS / 1000) * (2 / 3); // WHY: amber at 2/3 of the stale window, so going stale is anticipated.
 
-/** Wall-clock ms, ticking every second; null until mounted (avoids a server/client clock mismatch). */
+type Props = { gate: Gate; role: SessionUser["role"] };
 
 /** Relative age for the received line: the operator needs "how stale", the title keeps the clock. */
 function formatAge(iso: string, nowMs: number): string {
@@ -34,6 +34,7 @@ function formatAge(iso: string, nowMs: number): string {
   return `เมื่อ ${Math.floor(m / 60)} ชม. ${m % 60} นาทีที่แล้ว`;
 }
 
+/** Wall-clock ms, ticking every second; null until mounted (avoids a server/client clock mismatch). */
 function useNow(): number | null {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -113,17 +114,21 @@ function LiveDashboard({ gate, role }: Props) {
       <AppHeader active={null} role={role} />
       <main
         id="main"
-        className="stagger mx-auto w-full max-w-[1680px] flex-1 space-y-6 px-4 pt-6 pb-12 sm:px-6 lg:px-8"
+        className="stagger mx-auto grid w-full max-w-[1680px] flex-1 grid-cols-1 content-start gap-6 px-4 pt-6 pb-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:px-8"
       >
-        <TitleRow gate={gate} stale={stale} now={now} />
+        {/* WHY: DOM order is the phone order (summary, cameras, controls, then readings); lg placement is explicit
+            so the desktop layout does not depend on it. */}
+        <div className="min-w-0 lg:col-span-full lg:row-start-1">
+          <TitleRow gate={gate} stale={stale} now={now} />
+        </div>
         {/* WHY: the time is the telemetry's own receivedAt, never the wall clock, so a dead feed cannot look fresh. */}
         {/* WHY: relative age is what the operator needs ("how stale?"); the absolute clock stays in title. */}
         <p
-          className={
+          className={`lg:col-span-full lg:row-start-2 ${
             ageSec !== null && ageSec >= STALE_WARN_S
               ? "text-sm font-bold tabular-nums text-warn"
               : "text-sm text-muted tabular-nums"
-          }
+          }`}
           title={received ? `รายงานล่าสุด ${received}` : undefined}
         >
           {receivedIso && now
@@ -131,12 +136,29 @@ function LiveDashboard({ gate, role }: Props) {
             : "ยังไม่ได้รับข้อมูลจากอุปกรณ์"}
         </p>
 
+        <SummaryStrip status={status} stale={stale} />
+
         {/* Cameras stay as the customer drafted them: three dark tiles across the top. */}
-        <CameraGrid gateId={gate.id} />
+        <div className="min-w-0 lg:col-span-full lg:row-start-3">
+          <CameraGrid gateId={gate.id} />
+        </div>
+
+        {/* Viewer gets the same panel read-only: state is job #1 for every role. */}
+        <aside className="min-w-0 lg:col-start-2 lg:row-start-5">
+          <ControlPanel
+            gateId={gate.id}
+            devices={status?.devices ?? null}
+            personCount={status?.personCount ?? null}
+            mode={status?.mode ?? null}
+            stale={stale}
+            readOnly={role === "viewer"}
+            isAdmin={role === "admin"}
+          />
+        </aside>
 
         {/* WHY: the AI count leads the readings (a person near the gate is the alert), electric takes the tall left
             tile, floats and wire-break share the row under it. DOM order = phone order: AI, electric, floats, wire. */}
-        <section aria-labelledby="readings-heading" id="sensor-grid">
+        <section aria-labelledby="readings-heading" id="sensor-grid" className="min-w-0 lg:col-span-full lg:row-start-4">
           <h2 id="readings-heading" className="sr-only">
             ค่าที่วัดได้
           </h2>
@@ -158,40 +180,25 @@ function LiveDashboard({ gate, role }: Props) {
           </div>
         </section>
 
-        {/* WHY: both columns stretch to the taller one, so the water panel and the control panel end on the same line. */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="flex min-w-0 flex-col">
-            <section
-              aria-labelledby="water-level-heading"
-              className={`${TILE} flex flex-1 flex-col sm:p-6`}
-            >
-              <CardTitle id="water-level-heading" as="h2" icon={WaterdropIcon} className="mb-4 text-base">
-                ระดับน้ำ
-              </CardTitle>
-              <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
-                <LevelGauge
-                  liquid={status?.radar.liquid ?? null}
-                  airGap={status?.radar.airGap ?? null}
-                  live={live}
-                  receivedAt={status?.receivedAt ?? null}
-                />
-                <WaterLevelChart gateId={gate.id} />
-              </div>
-            </section>
-          </div>
-
-          {/* Viewer gets the same panel read-only: state is job #1 for every role. */}
-          <aside className="min-w-0">
-            <ControlPanel
-              gateId={gate.id}
-              devices={status?.devices ?? null}
-              personCount={status?.personCount ?? null}
-              mode={status?.mode ?? null}
-              stale={stale}
-              readOnly={role === "viewer"}
-              isAdmin={role === "admin"}
-            />
-          </aside>
+        {/* WHY: water and controls share a grid row, so both panels end on the same line. */}
+        <div className="flex min-w-0 flex-col lg:col-start-1 lg:row-start-5">
+          <section
+            aria-labelledby="water-level-heading"
+            className={`${TILE} flex flex-1 flex-col sm:p-6`}
+          >
+            <CardTitle id="water-level-heading" as="h2" icon={WaterdropIcon} className="mb-4 text-base">
+              ระดับน้ำ
+            </CardTitle>
+            <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
+              <LevelGauge
+                liquid={status?.radar.liquid ?? null}
+                airGap={status?.radar.airGap ?? null}
+                live={live}
+                receivedAt={status?.receivedAt ?? null}
+              />
+              <WaterLevelChart gateId={gate.id} />
+            </div>
+          </section>
         </div>
       </main>
     </div>

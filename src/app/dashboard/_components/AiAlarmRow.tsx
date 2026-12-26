@@ -14,6 +14,7 @@ import { BellRingIcon } from "@solar-icons/react/linear/bell-ring";
 import { HandIcon } from "@solar-icons/react/linear/hand";
 import StatePill from "@/components/StatePill";
 import type { Command } from "@/lib/control/commands";
+import { aiAlarmView } from "./aiAlarmView";
 
 const BANGKOK_TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Bangkok",
@@ -114,34 +115,22 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
     setSilencedEpisode(null);
   };
 
-  const statePill = triggered ? (
-    <StatePill tone="danger">ไซเรนเปิดอัตโนมัติ</StatePill>
-  ) : silenced ? (
-    <StatePill tone="warn">ปิดชั่วคราว (บำรุงรักษา)</StatePill>
-  ) : windowOk ? (
-    <StatePill tone="off">เฝ้าระวัง ไม่พบคน</StatePill>
-  ) : (
-    <StatePill tone="off">พร้อมเฝ้าระวัง 21:00–06:00</StatePill>
-  );
-
-  const detail = triggered
-    ? `ตรวจพบ ${personCount} คน จากกล้อง — ไซเรนหน้างานเปิดแล้ว`
-    : person
-      ? "ตรวจพบคน แต่อยู่นอกช่วงเฝ้าระวัง"
-      : windowOk
-        ? "ไม่พบคนจากกล้อง"
-        : "ระบบจะเปิดไซเรนเมื่อตรวจพบคนในช่วง 21:00–06:00";
+  const view = aiAlarmView({ personCount, alarm, stale, windowOk, silenced });
+  const chipTone =
+    view.tone === "danger" ? "bg-danger-soft text-danger" : view.tone === "warn" ? "bg-warn-soft text-warn" : "bg-off-soft text-off";
 
   return (
     <div className="py-3">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-(--dur-base) ${triggered ? "bg-danger-soft text-danger" : "bg-off-soft text-off"}`}>
+          <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-(--dur-base) ${chipTone}`}>
             <BellRingIcon className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="truncate text-base font-bold text-fg">AI Alarm</p>
-            <p className="flex items-center gap-1.5 text-sm text-muted">{statePill}</p>
+            <p className="flex items-center gap-1.5 text-sm text-muted">
+              <StatePill tone={view.tone}>{view.label}</StatePill>
+            </p>
           </div>
         </div>
 
@@ -168,7 +157,7 @@ export default function AiAlarmRow({ personCount, alarm, canControl, isAdmin = f
         )}
       </div>
 
-      <p className="mt-1.5 pl-[3.25rem] text-sm text-muted">{detail}</p>
+      <p className="mt-1.5 pl-[3.25rem] text-sm text-muted">{view.detail}</p>
 
       {canControl && (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[3.25rem] text-sm text-muted">
