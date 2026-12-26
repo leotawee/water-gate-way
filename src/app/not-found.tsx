@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { NOT_FOUND_TITLE } from "@/lib/auth/dal";
 import { Button } from "@/components/ui/button";
+
+export const metadata: Metadata = { title: NOT_FOUND_TITLE };
 
 // WHY: generic on purpose — requireAdminPage() 404s non-admins here, so nothing may hint at /admin.
 export default function NotFound() {

@@ -1,5 +1,5 @@
 import { MapIcon } from "@solar-icons/react/linear/map";
-import { requireAdminPage } from "@/lib/auth/dal";
+import { requireAdminPage, roleTitle } from "@/lib/auth/dal";
 import { listGates } from "@/lib/gatesDb";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,8 @@ import CreateGateDialog from "../_components/CreateGateDialog";
 import FilterForm, { FIELD_LABEL, FilterSelect } from "../_components/FilterForm";
 import GateConfigDialog from "../_components/GateConfigDialog";
 import { firstParam } from "../_components/shared";
+
+export const generateMetadata = roleTitle("admin", "จัดการประตูน้ำ");
 
 type Props = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
 

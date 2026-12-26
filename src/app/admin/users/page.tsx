@@ -1,6 +1,6 @@
 import { UserCircleIcon } from "@solar-icons/react/linear/user-circle";
 import Link from "next/link";
-import { requireAdminPage } from "@/lib/auth/dal";
+import { requireAdminPage, roleTitle } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,8 @@ import CreateUserDialog from "../_components/CreateUserDialog";
 import UserConfigDialog from "../_components/UserConfigDialog";
 import FilterForm, { FilterSelect } from "../_components/FilterForm";
 import { ROLES, ROLE_THAI, firstParam } from "../_components/shared";
+
+export const generateMetadata = roleTitle("admin", "จัดการผู้ใช้");
 
 const SORTS: Record<string, string> = {
   created_desc: "ใหม่ → เก่า",

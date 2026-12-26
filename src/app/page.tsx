@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { AltArrowRightIcon } from "@solar-icons/react/linear/alt-arrow-right";
@@ -9,14 +10,17 @@ import { Badge } from "@/components/ui/badge";
 import { requirePageUser } from "@/lib/auth/dal";
 import { listGates } from "@/lib/gatesDb";
 
+// WHY the full string: the layout's "%s · Water Gate Way" template skips a page in its own segment.
+export const metadata: Metadata = { title: "แผนที่ประตูน้ำ · Water Gate Way" };
+
 export default async function HomePage() {
   const user = await requirePageUser("/");
   const gates = await listGates();
   const withDevice = gates.filter((g) => g.hasDevice).length;
   return (
-    <main id="main" className="flex min-h-dvh w-full flex-col bg-bg lg:h-dvh lg:overflow-hidden">
+    <div className="flex min-h-dvh w-full flex-col bg-bg lg:h-dvh lg:overflow-hidden">
       <AppHeader active="map" role={user.role} />
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <main id="main" className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Mobile: map first (50dvh, so the list below is reachable) then the list, page scrolls;
             desktop: 360px list left, map fills the rest. */}
         <div className="relative order-1 h-[50dvh] w-full shrink-0 lg:order-2 lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink">
@@ -79,7 +83,7 @@ export default async function HomePage() {
             )}
           </ul>
         </aside>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
