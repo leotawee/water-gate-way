@@ -6,11 +6,15 @@ export type Transport = "webrtc" | "mse";
 export const ICE_SETTLE_MS = 250; // collect a little more after the first srflx (IPv6, second interface)
 export const ICE_CAP_MS = 2_500; // STUN blocked: send a host-only offer rather than hang
 
-// WHY: a dead feed must never spin like it is loading. One bounded window per connect episode covers
-// the ICE wait (<= 2.5 s), the POST through the tunnel and the wait for the first keyframe (fast
-// failures step WebRTC down to MSE inside the same window); when it closes without a frame the tile
-// shows the offline card and only the manual retry starts a new window — no automatic retry loop.
-export const CONNECT_WINDOW_MS = 10_000;
+// WHY: a dead feed must never spin like it is loading. Each transport gets its own bounded window from
+// the start of its attempt; when it closes without a frame the ladder steps down (WebRTC → MSE) or the
+// tile shows the offline card, and only the manual retry starts a new window — no automatic retry loop.
+// WebRTC's window must fit the ICE cap plus a POST through the tunnel and the wait for the first
+// keyframe, but stay short: a UDP-blocked phone must not sit on a transport that cannot work.
+export const WEBRTC_WINDOW_MS = 4_000;
+// MSE rides the HTTP proxy (no ICE to negotiate), so its window is mostly tunnel latency + first keyframe;
+// it gets the full old budget, for a stream that opens but never delivers a frame.
+export const MSE_WINDOW_MS = 10_000;
 
 type IcePc = Pick<RTCPeerConnection, "iceGatheringState" | "localDescription" | "addEventListener" | "removeEventListener">;
 
@@ -61,7 +65,7 @@ export function rememberMse(store: Store | null, nowMs: number): void {
   }
 }
 
-/** Forget the fallback (manual retry, or MSE itself is failing): the next page load tries WebRTC first. */
+/** Forget the fallback (MSE itself is failing): the next page load tries WebRTC first. */
 export function forgetMse(store: Store | null): void {
   try {
     store?.removeItem(MSE_UNTIL_KEY);

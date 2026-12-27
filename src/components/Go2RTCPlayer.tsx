@@ -7,7 +7,8 @@ import { VideocameraOffIcon } from "@solar-icons/react/linear/videocamera-off";
 import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle";
 import { useRedirectToLogin } from "@/hooks/useRedirectToLogin";
 import {
-  CONNECT_WINDOW_MS,
+  MSE_WINDOW_MS,
+  WEBRTC_WINDOW_MS,
   canReceiveH264,
   forgetMse,
   preferredTransport,
@@ -48,10 +49,11 @@ function mediaSourceCtor(): MSCtor | null {
 /**
  * Live camera tile. Transport: WebRTC first — the browser trades SDP offers with go2rtc on the Pi
  * through the one-shot authenticated relay (/api/camera/webrtc), then media flows P2P over UDP and
- * never touches the server or the Cloudflare tunnel (which cuts long streams). Fast failures inside the
- * bounded connect window drop the tile to the MSE fMP4 fallback over the HTTP proxy; when the window
- * closes without a frame, the tile goes offline (a quiet error card) and only the manual ลองใหม่ button
- * starts a new window — it alternates transports, so a blocked-UDP phone reaches MSE in one click.
+ * never touches the server or the Cloudflare tunnel (which cuts long streams). When WebRTC fails, or
+ * shows no frame within its own window, the tile steps down to the MSE fMP4 fallback over the HTTP
+ * proxy, which gets a fresh window; if that also ends without a frame, the tile goes offline (a quiet
+ * error card). The manual ลองใหม่ button runs the ladder again from WebRTC, and so does returning to the
+ * tab unless an MSE fallback is still remembered.
  * A browser that cannot decode H.264 on either transport (a Chromium build without proprietary codecs)
  * gets the "unsupported" card instead: the camera is fine, and a retry cannot change the answer.
  * WHY: a dead feed must never spin like it is loading.
@@ -70,10 +72,7 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
   const lastProgress = useRef(0);
   // True between "WebRTC gave up, MSE started" and the first MSE frame: only then is the fallback worth remembering.
   const fellBack = useRef(false);
-  // The transport that failed last: manual retry starts the next window on the other one, so a
-  // blocked-UDP phone reaches MSE in one click instead of hanging on WebRTC again.
-  const lastFailed = useRef<Transport | null>(null);
-  // The live attempt's teardown, so the connect-window timeout can stop an in-flight connection.
+  // The live attempt's teardown, so a failure (or a closed window) can stop an in-flight connection at once.
   const stop = useRef<() => void>(() => {});
 
   // Transports this browser cannot play H.264 on. Both at once is a browser limit, not an outage.
@@ -83,24 +82,24 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
     setStatus("connecting");
     setAttempt((n) => n + 1);
   };
-  // Manual retry: nothing automatic behind it — the user decides when to spend another connect window.
+  // Manual retry: nothing automatic behind it — the user decides when to run the ladder again.
   const retry = () => {
     fellBack.current = false;
-    setTransport(lastFailed.current === "webrtc" ? "mse" : "webrtc");
+    setTransport("webrtc");
     reconnect();
   };
   const fail = () => {
+    // Offline is terminal; a late failure from an already-stopped attempt must not restart anything.
+    if (status !== "connected" && status !== "connecting") return;
+    // WHY now, not at effect cleanup: a late event from this attempt must not count against the next one.
+    stop.current();
     // A drop while playing (peer blip, the 10-min server cut): a fresh bounded window reconnects.
     if (status === "connected") {
       reconnect();
       return;
     }
-    // Offline is terminal for this window; a late failure from an already-stopped attempt must not restart anything.
-    if (status !== "connecting") return;
-    lastFailed.current = transport;
     if (transport === "webrtc") {
-      // One bounded step down the ladder: the peer path is likely blocked — try MSE over the HTTP proxy.
-      // Fast failures only (the window clock keeps running); a hung WebRTC wait dies with the window.
+      // One step down the ladder: the peer path is likely blocked — try MSE over the HTTP proxy.
       fellBack.current = true; // remembered only once MSE actually plays (a Pi outage fails both transports)
       setTransport("mse");
       setAttempt((n) => n + 1);
@@ -108,7 +107,6 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
     }
     // MSE failed too (relay caps, Pi down): do not keep new page loads pinned to it.
     forgetMse(browserStore());
-    stop.current(); // release the half-open element/source; the effect stays down until the manual retry
     setStatus(unplayable.current.webrtc && unplayable.current.mse ? "unsupported" : "offline");
   };
   // WHY: effects below capture these by closure; a ref keeps them current without re-running the stream effect.
@@ -123,6 +121,10 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       if (!isHidden) {
         // Returning to the tab starts one fresh bounded window — the only automatic reconnect
         // (nobody watches a hidden tab; a wall dashboard heals on the next glance).
+        // WHY re-pick the transport here and never in reconnect(): a short outage must not pin the tab to MSE,
+        // but a drop while playing should resume on the transport that was just working.
+        fellBack.current = false;
+        setTransport(preferredTransport(browserStore(), Date.now()));
         setStatus("connecting");
         setAttempt((n) => n + 1);
       }
@@ -277,8 +279,9 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
       const reader = res.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();
-        // The server ends each stream after 10 minutes (session re-check); reconnect.
-        if (done) return actions.current.reconnect();
+        // The server ends each stream after 10 minutes (session re-check): fail() reconnects a playing tile.
+        // A body that ends before the first frame is an MSE failure; reconnecting here would loop without pause.
+        if (done) return actions.current.fail();
         // WHY: fetch body chunks are always backed by a plain ArrayBuffer (never shared memory).
         queue.push(value as Uint8Array<ArrayBuffer>);
         pump();
@@ -300,17 +303,17 @@ export default function Go2RTCPlayer({ streamName, label }: Go2RTCPlayerProps) {
     return () => teardown();
   }, [attempt, hidden, streamName, transport]);
 
-  // Connect window: one bounded clock per connect episode, kept running across the WebRTC→MSE step-down
-  // (fast failures cannot extend the spin). Closing without a frame stops the attempt and goes offline —
-  // a dead feed must never keep spinning as if it were loading; only the manual retry starts a new window.
+  // Connect window: one bounded clock per transport. `attempt` is deliberately not a dependency, so a
+  // reconnect before a first frame (the progressive fallback's `ended`) cannot restart it. Closing without
+  // a frame is a failure like any other: WebRTC steps down to MSE, MSE goes offline.
   useEffect(() => {
     if (status !== "connecting" || hidden) return;
-    const id = setTimeout(() => {
-      stop.current();
-      setStatus("offline");
-    }, CONNECT_WINDOW_MS);
+    const id = window.setTimeout(
+      () => actions.current.fail(),
+      transport === "webrtc" ? WEBRTC_WINDOW_MS : MSE_WINDOW_MS,
+    );
     return () => clearTimeout(id);
-  }, [status, hidden]);
+  }, [status, hidden, transport]);
 
   // Stall watchdog: no playback progress for 8 s while connected means a frozen picture; reconnect.
   useEffect(() => {
