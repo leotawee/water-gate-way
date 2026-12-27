@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  CONNECT_WINDOW_MS,
+  MSE_WINDOW_MS,
+  WEBRTC_WINDOW_MS,
   canReceiveH264,
   ICE_CAP_MS,
   ICE_SETTLE_MS,
@@ -151,14 +152,16 @@ describe("waitForIceCandidates", () => {
 });
 
 describe("connect window policy", () => {
-  // The attempt clock also covers the ICE wait, the POST through the tunnel and the wait for the first keyframe.
-  it("leaves room for the ICE cap, a slow POST and the first keyframe", () => {
-    expect(CONNECT_WINDOW_MS).toBeGreaterThanOrEqual(ICE_CAP_MS + 5_000);
+  // WebRTC's clock covers the ICE wait, the POST through the tunnel and the first keyframe.
+  it("gives WebRTC room beyond the ICE cap but steps down soon on a UDP-blocked network", () => {
+    expect(WEBRTC_WINDOW_MS).toBeGreaterThanOrEqual(ICE_CAP_MS + 1_000);
+    expect(WEBRTC_WINDOW_MS).toBeLessThanOrEqual(5_000);
   });
 
-  // Bounded: after one window without a frame the tile shows the offline card instead of spinning.
-  it("is short enough that a dead feed cannot read as loading for long", () => {
-    expect(CONNECT_WINDOW_MS).toBeLessThanOrEqual(12_000);
+  // Bounded: after both windows without a frame the tile shows the offline card instead of spinning.
+  it("gives MSE a longer window while keeping the whole ladder short", () => {
+    expect(MSE_WINDOW_MS).toBeGreaterThanOrEqual(8_000);
+    expect(WEBRTC_WINDOW_MS + MSE_WINDOW_MS).toBeLessThanOrEqual(15_000);
   });
 });
 
