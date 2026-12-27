@@ -4,5 +4,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { startTelemetry } = await import("./lib/telemetry/broker");
     startTelemetry();
+    const { startNightWatch } = await import("./lib/control/nightWatchRunner");
+    startNightWatch();
   }
 }

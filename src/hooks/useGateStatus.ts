@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { WatchView } from "@/lib/control/nightWatch";
 import type { GateStatus } from "@/lib/telemetry/parseStatus";
 import { useRedirectToLogin } from "./useRedirectToLogin";
 
@@ -10,8 +11,10 @@ export type GateConn = "connecting" | "connected" | "disconnected";
 const RETRY_MS = 5_000;
 
 /** Live gate telemetry from the authenticated SSE stream (same origin, session cookie). */
-export function useGateStatus(gateId: string): { status: GateStatus | null; conn: GateConn } {
+export function useGateStatus(gateId: string): { status: GateStatus | null; conn: GateConn; watch: WatchView | null } {
   const [status, setStatus] = useState<GateStatus | null>(null);
+  // null = the server's night watch is off, or has not reported yet.
+  const [watch, setWatch] = useState<WatchView | null>(null);
   const [conn, setConn] = useState<GateConn>("connecting");
 
   const redirectToLogin = useRedirectToLogin();
@@ -25,13 +28,14 @@ export function useGateStatus(gateId: string): { status: GateStatus | null; conn
     const open = () => {
       es = new EventSource(`/api/status/stream?gate=${encodeURIComponent(gateId)}`);
       es.onmessage = (m) => {
-        let e: { type?: string; state?: GateConn; status?: GateStatus };
+        let e: { type?: string; state?: GateConn; status?: GateStatus; watch?: WatchView };
         try {
           e = JSON.parse(m.data);
         } catch {
           return;
         }
         if (e.type === "status" && e.status) setStatus(e.status);
+        else if (e.type === "watch" && e.watch) setWatch(e.watch);
         else if (e.type === "conn" && (e.state === "connected" || e.state === "disconnected")) setConn(e.state);
       };
       es.onerror = () => {
@@ -69,5 +73,5 @@ export function useGateStatus(gateId: string): { status: GateStatus | null; conn
     };
   }, [gateId, redirectToLogin]);
 
-  return { status, conn };
+  return { status, conn, watch };
 }

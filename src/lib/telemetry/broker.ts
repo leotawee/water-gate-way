@@ -28,6 +28,8 @@ type State = {
   client: MqttClient | null;
   conn: ConnState;
   gates: Map<string, GateState>;
+  /** Hears every live reading of every gate, with or without a dashboard open. */
+  onLive: ((gateId: string, status: GateStatus) => void) | null;
 };
 
 const MAX_PAYLOAD = 64 * 1024;
@@ -92,7 +94,7 @@ function personCountFrom(payload: Buffer): number | null {
   }
 }
 
-function applyPerson(gs: GateState, payload: Buffer) {
+function applyPerson(s: State, gateId: string, gs: GateState, payload: Buffer) {
   const n = personCountFrom(payload);
   if (n === null) return;
   gs.person = { n, at: Date.now() };
@@ -103,6 +105,7 @@ function applyPerson(gs: GateState, payload: Buffer) {
   const merged = { ...gs.last, personCount: n };
   gs.last = merged;
   emit(gs, { type: "status", status: merged });
+  s.onLive?.(gateId, merged);
 }
 
 /** A real status carries no person count; add the detector's latest while it is still fresh. */
@@ -159,11 +162,15 @@ function start(s: State) {
     console.error("[telemetry] mqtt error:", err.message);
     setConn(s, "disconnected");
   });
-  client.on("message", (topic, payload) => {
+  client.on("message", (topic, payload, packet) => {
+    // The broker replays the last stored message on every (re)connect; it may be hours old.
+    const replayed = packet?.retain === true;
     const personGate = gateFromPersonTopic(topic);
     if (personGate) {
+      // WHY drop: an old "1 person" would sound the siren at every restart. The detector repeats itself every 5 s.
+      if (replayed) return;
       const gs = gateState(s, personGate);
-      if (gs) applyPerson(gs, payload);
+      if (gs) applyPerson(s, personGate, gs, payload);
       return;
     }
     const gateId = gateFromStatusTopic(topic) ?? (extra && topic === extra ? "gate-1" : null);
@@ -187,6 +194,7 @@ function start(s: State) {
     gs.last = status;
     void recordLevel(gateId, status);
     emit(gs, { type: "status", status });
+    if (!replayed) s.onLive?.(gateId, status);
   });
 }
 
@@ -195,9 +203,14 @@ export function startTelemetry(): void {
   state();
 }
 
+/** One process-wide hook for the night watch. */
+export function onLiveStatus(fn: (gateId: string, status: GateStatus) => void): void {
+  state().onLive = fn;
+}
+
 function state(): State {
   if (!g.__wgTelemetry) {
-    const s: State = { client: null, conn: "disconnected", gates: new Map() };
+    const s: State = { client: null, conn: "disconnected", gates: new Map(), onLive: null };
     g.__wgTelemetry = s;
     start(s);
   }

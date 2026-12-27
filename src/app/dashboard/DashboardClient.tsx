@@ -102,7 +102,7 @@ const TILE =
 
 function LiveDashboard({ gate, role }: Props) {
   const now = useNow();
-  const { status, conn } = useGateStatus(gate.id);
+  const { status, conn, watch } = useGateStatus(gate.id);
   const stale = now === null || isStale(status, conn, now);
   const live = !stale;
   const receivedIso = status?.receivedAt ?? null;
@@ -150,6 +150,7 @@ function LiveDashboard({ gate, role }: Props) {
             devices={status?.devices ?? null}
             personCount={status?.personCount ?? null}
             mode={status?.mode ?? null}
+            watch={watch}
             stale={stale}
             readOnly={role === "viewer"}
             isAdmin={role === "admin"}

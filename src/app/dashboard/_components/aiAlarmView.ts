@@ -46,14 +46,14 @@ export function aiAlarmView({ personCount, alarm, stale, windowOk, silenced }: A
     };
   }
   if (seen) {
-    return { tone: "warn", label: "พบคน นอกช่วงเฝ้าระวัง", detail: "ระบบจะไม่เปิดไซเรนนอกช่วง 21:00–06:00" };
+    return { tone: "warn", label: "พบคน นอกช่วงเฝ้าระวัง", detail: "ระบบจะไม่เปิดไซเรนนอกช่วง 00:00–06:00" };
   }
   if (windowOk) {
     return { tone: "off", label: "เฝ้าระวัง ไม่พบคน", detail: "ไม่พบคนจากกล้อง" };
   }
   return {
     tone: "off",
-    label: "พร้อมเฝ้าระวัง 21:00–06:00",
-    detail: "ระบบจะเปิดไซเรนเมื่อตรวจพบคนในช่วง 21:00–06:00",
+    label: "พร้อมเฝ้าระวัง 00:00–06:00",
+    detail: "ระบบจะเปิดไซเรนเมื่อตรวจพบคนในช่วง 00:00–06:00",
   };
 }

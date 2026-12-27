@@ -10,7 +10,8 @@ import { HandIcon } from "@solar-icons/react/linear/hand";
 import { PowerIcon } from "@solar-icons/react/linear/power";
 import { Tuning4Icon } from "@solar-icons/react/linear/tuning-4";
 import { useRedirectToLogin } from "@/hooks/useRedirectToLogin";
-import type { Command, ModeCommand } from "@/lib/control/commands";
+import type { ModeCommand, PanelCommand } from "@/lib/control/commands";
+import type { WatchView } from "@/lib/control/nightWatch";
 import { isModeCommand } from "@/lib/control/commands";
 import type { GateMode, GateStatus } from "@/lib/telemetry/parseStatus";
 import DeviceSwitch, { StatusLine, type SwitchStatus } from "@/components/DeviceSwitch";
@@ -63,6 +64,8 @@ type Props = {
   devices: Devices | null;
   personCount: number | null;
   mode: GateMode | null;
+  /** The server's siren automation; null = off or not reported yet. */
+  watch: WatchView | null;
   stale: boolean;
   /** Viewer mode: the same panel and state readouts, no command buttons, notes or fetch. */
   readOnly?: boolean;
@@ -74,8 +77,8 @@ type Props = {
  *  WHY: buttons stay enabled when stale; the server is authoritative and an operator may need to
  *  act during an outage. Each row keeps its OWN note, so a second command never erases the first
  *  row's confirmation or timeout. */
-export default function ControlPanel({ gateId, devices, personCount, mode, stale, readOnly = false, isAdmin = false }: Props) {
-  const [sending, setSending] = useState<Partial<Record<Key, Command>>>({});
+export default function ControlPanel({ gateId, devices, personCount, mode, watch, stale, readOnly = false, isAdmin = false }: Props) {
+  const [sending, setSending] = useState<Partial<Record<Key, PanelCommand>>>({});
   const [notes, setNotes] = useState<Notes>({});
   const [askOff, setAskOff] = useState(false);
   // A device command was tapped while the controller is in AUTO: ask before switching to MANUAL.
@@ -87,14 +90,14 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
   const chain = useRef<Promise<void>>(Promise.resolve());
   const lastSent = useRef(0);
 
-  const post = (cmd: Command) =>
+  const post = (cmd: PanelCommand) =>
     fetch("/api/control", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ gate: gateId, command: cmd }),
     });
 
-  async function sendCommand(cmd: Command) {
+  async function sendCommand(cmd: PanelCommand) {
     const key = keyOf(cmd);
     if (sending[key]) return;
     setSending((s) => ({ ...s, [key]: cmd }));
@@ -120,7 +123,14 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
         return;
       }
       if (!res.ok) fail(errorText(res));
-      else setNotes((n) => ({ ...n, [key]: { cmd, phase: "waiting", at: nowMs() } }));
+      else
+        setNotes((n) => {
+          if (key !== "watch") return { ...n, [key]: { cmd, phase: "waiting", at: nowMs() } };
+          // The server applied it and streams the new state; there is no device to wait for.
+          const rest = { ...n };
+          delete rest.watch;
+          return rest;
+        });
     } catch {
       // WHY "may": the connection can drop after the server already forwarded the command.
       fail("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ คำสั่งอาจส่งไม่ถึง");
@@ -168,7 +178,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
 
   // WHY: in AUTO the controller drives the devices itself, so a device tap would do nothing and look broken.
   // Say so and offer the switch; an unknown mode (stale/missing) is not blocked, the server stays authoritative.
-  const guardedSend = (cmd: Command) => {
+  const guardedSend = (cmd: PanelCommand) => {
     if (!isModeCommand(cmd) && !stale && mode === "AUTO") setAskManual(true);
     // WHY: the siren is the loudest possible failure mode; a mis-tap must not fire it. A0 stays one tap.
     else if (cmd === "A1") setAskAlarm(true);
@@ -201,7 +211,7 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
   const mv = modeView(mode, stale);
   const modeStatus = readOnly ? null : statusOf("mode");
   const modeBusy = modeStatus?.phase === "sending";
-  const modeLabel = (cmd: Command) => MODES.find((m) => m.cmd === cmd)?.label ?? cmd;
+  const modeLabel = (cmd: PanelCommand) => MODES.find((m) => m.cmd === cmd)?.label ?? cmd;
 
   return (
     <section aria-labelledby="controls-heading" className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface">
@@ -288,8 +298,9 @@ export default function ControlPanel({ gateId, devices, personCount, mode, stale
           alarm={devices?.alarm ?? null}
           canControl={!readOnly}
           isAdmin={isAdmin}
+          watch={watch}
           stale={stale}
-          busy={sending.alarm !== undefined}
+          status={readOnly ? null : statusOf("watch")}
           onCommand={(cmd) => void sendCommand(cmd)}
         />
       </div>
